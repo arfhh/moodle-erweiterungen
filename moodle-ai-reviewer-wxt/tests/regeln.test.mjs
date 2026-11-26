@@ -45,3 +45,19 @@ test('Code entscheidet, was unklar ist', () => {
   assert.equal(einstufen('x', {}, regel, { prozent: 50 }).unklar, true);
   assert.equal(einstufen('x', {}, null, null).unklar, true);
 });
+
+import { ernteStand } from '../lib/vorschau.js';
+
+test('Ernte-Stand: nur bekannte 0-%-Faelle -> nichts fuer die KI', () => {
+  const ausgabe = {
+    fragen: { F: { loesungen: [{ nr: 1, typ: 'SAC', richtig: ['8'], bekannte_varianten: { '3': 0, '14': 0, 'Acht': 75 } }] } },
+    funde: [
+      { frage: 'F', qubaid: '1', slot: '2', luecken: [{ nr: 1, antwort: '3' }] },
+      { frage: 'F', qubaid: '3', slot: '2', luecken: [{ nr: 1, antwort: '14' }] }
+    ]
+  };
+  assert.deepEqual(ernteStand(ausgabe), { kiFunde: 0, regelNull: 2, regelPlus: 0 });
+  ausgabe.funde.push({ frage: 'F', qubaid: '4', slot: '2', luecken: [{ nr: 1, antwort: 'neun' }] });
+  ausgabe.funde.push({ frage: 'F', qubaid: '5', slot: '2', luecken: [{ nr: 1, antwort: 'Acht' }] });
+  assert.deepEqual(ernteStand(ausgabe), { kiFunde: 1, regelNull: 2, regelPlus: 1 });
+});

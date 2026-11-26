@@ -31,6 +31,21 @@ export function regelFaelle(ausgabe) {
   return ergebnis;
 }
 
+/**
+ * Seit 2.5.4: Stand einer Ernte fuer die Meldung nach dem Auslesen.
+ * kiFunde: Versuche mit Luecken, die noch an die KI gehen; regelNull/regelPlus: von
+ * der Regel entschiedene Luecken mit 0 % bzw. mehr als 0 %. 0-%-Faelle aendern keine
+ * Punkte und tauchen deshalb bei jedem Auslesen wieder auf, bis sie in der Frage stehen.
+ */
+export function ernteStand(ausgabe) {
+  const regeln = regelFaelle(ausgabe);
+  let regelNull = 0, regelPlus = 0;
+  regeln.forEach((r) => { if (Number(r.prozent) > 0) regelPlus++; else regelNull++; });
+  const kiFunde = ((ausgabe && ausgabe.funde) || []).filter((f) =>
+    (f.luecken || []).some((l) => !regeln.has(schluessel(f.qubaid, f.slot) + '|' + l.nr))).length;
+  return { kiFunde, regelNull, regelPlus };
+}
+
 /** Kopie der Ernte fuer die KI: Luecken, die eine Code-Regel entscheidet, fallen weg. */
 export function datenFuerKi(ausgabe) {
   const regeln = regelFaelle(ausgabe);

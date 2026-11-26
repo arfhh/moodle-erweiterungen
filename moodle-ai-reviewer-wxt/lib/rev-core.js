@@ -23,7 +23,7 @@
  * (WXT legt public/icon/ als icon/ ab). Sonst zeilengleich mit v1.5.9.
  */
 import { browser } from 'wxt/browser';
-import { datenFuerKi, faelleBauen, zuBewertungen, zeigeVorschau, regelFaelle } from './vorschau.js';
+import { datenFuerKi, faelleBauen, zuBewertungen, zeigeVorschau, regelFaelle, ernteStand } from './vorschau.js';
 import { KATEGORIEN, sacWert, setzeSacWert } from './regeln.js';
 import { faelleSpeichern, ankerAusSammlung, eingepflegteEntfernen, laden as sammlungLaden, alsCsv, csvImportieren,
          leeren as sammlungLeeren } from './fehlersammlung.js';
@@ -1735,6 +1735,18 @@ ${DATEN_PLATZHALTER}`;
       if (regelAnz) {
         $('.ce-summary').textContent += ` ${regelAnz} Lücke(n) entscheidet die Erweiterung selbst `
           + '(nur Groß-/Kleinschreibung oder schon bekannte Variante) – sie gehen nicht an die KI.';
+      }
+      // Seit 2.5.4: Bleibt fuer die KI nichts uebrig, klar sagen, dass nichts mehr zu tun
+      // ist — statt "28 unerkannte Antworten", die nur bekannte 0-%-Faelle sind.
+      const stand = ernteStand(ausgabe);
+      if (res.funde.length && !stand.kiFunde && !stand.regelPlus) {
+        const fbOffen = mitFeedback ? res.feedback.filter((f) => !f.hat_kommentar).length : 0;
+        $('.ce-summary').textContent =
+          `Nichts mehr nachzubewerten – ${stand.regelNull} bekannte 0-%-Fälle warten auf Übernahme `
+          + 'in die Frage (Cloze-Code mit 0,01 %, dann in Moodle „Neu bewerten").'
+          + (mitFeedback ? (fbOffen ? ` · ${fbOffen} Versuch(e) ohne Feedback.`
+                                    : ' · Feedback: alle Kandidaten haben schon einen Kommentar.') : '')
+          + (res.uebersprungen ? ` ${res.uebersprungen} bereits nachbewertete Versuche übersprungen.` : '');
       }
       $('.ce-groesse').textContent =
         `Prompt: rund ${Math.round(promptText.length / 1000)}.000 Zeichen` +
