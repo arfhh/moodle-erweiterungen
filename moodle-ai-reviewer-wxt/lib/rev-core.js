@@ -2275,6 +2275,14 @@ ${DATEN_PLATZHALTER}`;
         // damit das Ende sichtbar ist. Mit Fehlern bleibt es offen — sonst
         // verschwaende genau die Zeile, die man lesen muss.
         if (!trocken) {
+          // Seit 2.5.3: nach fehlerfreiem Eintragen alles leeren — sonst stehen altes
+          // JSON, Vorschau und der Eintragen-Knopf noch da und laden zum Doppelklick ein.
+          $('.ce-json').value = '';
+          ['.ce-vorschau', '.ce-pinfo', '.ce-zurueck', '.ce-schreibknoepfe']
+            .forEach((sel) => $(sel).classList.add('ce-hidden'));
+          $('.ce-vorschau').innerHTML = '';
+          panel.querySelectorAll('.ce-fbliste').forEach((x) => x.remove());
+          letzteFaelle = null; letzteDaten = null;
           let rest = 3;
           const zaehler = setInterval(() => {
             rest--;
@@ -2285,7 +2293,8 @@ ${DATEN_PLATZHALTER}`;
               clearInterval(zaehler);
               panel.classList.add('ce-hidden');
               abschluss.textContent =
-                `✓ Fertig — ${r.ok} Einträge auf ${r.gruppen} Seiten, keine Fehler.`;
+                `✓ Fertig — ${r.ok} Einträge auf ${r.gruppen} Seiten, keine Fehler. `
+                + 'Für einen neuen Durchlauf: Reiter 1 · Auslesen.';
             }
           }, 1000);
           panel.addEventListener('click', () => clearInterval(zaehler), { once: true });
