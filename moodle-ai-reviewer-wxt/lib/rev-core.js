@@ -112,6 +112,12 @@ export function starteReviewer() {
   // Liest die .que-Bloecke einer Bewertungsseite ueber mehrere Ladevorgaenge.
   // `erwartet` = Versuchszahl aus der Uebersicht; ist sie unbekannt, wird geladen,
   // bis zwei Ladevorgaenge hintereinander nichts Neues mehr bringen.
+  // Seit 2.5.1: Freitextfragen (Essay) gehoeren zum Freitext Grader. Sie landen in der
+  // Liste, wenn leere Abgaben als "automatisch bewertet" zaehlen; der Reviewer
+  // ueberspringt sie still statt "nur x von y Versuchen geladen" zu melden.
+  const istFreitext = (bloecke) => bloecke.length > 0
+    && bloecke.every((q) => q.classList.contains('essay'));
+
   async function versucheSammeln(url, erwartet) {
     const gesehen = new Set(), bloecke = [];
     let ohneNeues = 0;
@@ -123,6 +129,8 @@ export function starteReviewer() {
         const k = versuchsId(q);
         if (k && !gesehen.has(k)) { gesehen.add(k); bloecke.push(q); neu++; }
       });
+      // Freitext (Essay) bewertet der Freitext Grader — nicht weiter nachladen.
+      if (istFreitext(bloecke)) break;
       if (erwartet != null && bloecke.length >= erwartet) break;
       ohneNeues = neu ? 0 : ohneNeues + 1;
       if (erwartet == null && ohneNeues >= 2) break;
@@ -859,6 +867,7 @@ ${DATEN_PLATZHALTER}`;
         const erwartet = mitFeedback ? z.summe : z.auto;
         const bloecke = await versucheSammeln(
           seiteUrl(z.slot, z.qid, mitFeedback ? 'all' : 'autograded'), erwartet);
+        if (istFreitext(bloecke)) { fertig++; onProgress(fertig, zeilen.length, funde.length + feedback.length); return; }
         if (erwartet != null && bloecke.length < erwartet) {
           fehler.push(`${z.name}: nur ${bloecke.length} von ${erwartet} Versuchen geladen `
             + '— bitte noch einmal auslesen');
