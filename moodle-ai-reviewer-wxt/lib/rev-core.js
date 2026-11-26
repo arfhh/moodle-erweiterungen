@@ -567,7 +567,8 @@ entscheidet die Erweiterung selbst und legt sie ihr dort vor.
 - In Textfeldern NIEMALS gerade doppelte Anführungszeichen – nimm 'einfache'.
 
 Schreibe unter das JSON einen Satz: „Kopiere diesen Block in die Erweiterung, Reiter
-„2 · Eintragen" — die Vorschau öffnet sich beim Einfügen von selbst."
+„2 · Eintragen". Danach öffnet sich eine Übersicht, in der du
+jeden Vorschlag anpassen kannst – erst dein Klick auf „In Moodle eintragen" speichert etwas."
 
 [FEEDBACK_BLOCK]
 ═══════════════════════════════════════════════════════
@@ -672,7 +673,8 @@ Ein Eintrag je Fund, auch bei 0 % in allen Lücken. „nr"/„qubaid"/„slot" u
 übernehmen, „prozent" eine der sechs Stufen, „grund" höchstens 12 Wörter (Anker nennen),
 „kategorie" aus: ${KATEGORIEN.join(', ')}. Keine Punktzahlen. Keine geraden doppelten
 Anführungszeichen in Textfeldern. Satz danach: „Kopiere diesen Block in die Erweiterung,
-Reiter „2 · Eintragen" — die Vorschau öffnet sich beim Einfügen von selbst."
+Reiter „2 · Eintragen". Danach öffnet sich eine Übersicht, in der du
+jeden Vorschlag anpassen kannst – erst dein Klick auf „In Moodle eintragen" speichert etwas."
 
 [FEEDBACK_BLOCK]
 ═══════════════════════════════════════════════════════
