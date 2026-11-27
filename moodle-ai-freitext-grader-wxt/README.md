@@ -97,7 +97,7 @@ dem neuen Horizont und sagt das in ihrer Meldung.
 Oben im Reiter **1 · Bewerten** steht die Kurzzeile **„Für diese Bewertung"** (Anrede,
 Rechtschreibabzug) mit **[ändern]**; bei Problemen erscheint dort eine Warnzeile.
 
-1. **Antworten laden:** **„Kurztest-Aufgaben durchsuchen"**. Die Erweiterung lädt alle
+1. **Antworten laden:** **„Freitext-Aufgaben durchsuchen"**. Die Erweiterung lädt alle
    Antworten zu allen Kurztest-Fragen. Fehlt Aufgaben ein aktueller Horizont oder die
    Kurztest-Kennzeichnung, meldet das ein gemeinsamer Hinweiskasten im Ergebnis – mit
    Links zu den Aufgaben und dem Knopf **„Als Kurztest kennzeichnen"**. Klausur-Aufgaben
@@ -192,6 +192,10 @@ Danach die Moodle-Seite einmal **neu laden** (F5), falls sie schon offen war.
 Version automatisch.
 
 ## Versionshinweise
+
+**1.7.4 (27.11.2026)** — Der Knopf heißt jetzt „Freitext-Aufgaben durchsuchen“ (er findet Kurztest- und Klausur-Aufgaben). Aufgaben ohne zu bewertende Antwort stehen nicht mehr in der Liste und nicht im Prompt – das kürzt ihn deutlich. Die Aufgabenliste ist keine kleine Scrollbox mehr.
+
+**1.7.3 (27.11.2026)** — Kurztest-Modus: Nach „Freitext-Aufgaben durchsuchen“ steht jede Kurztest-Freitextaufgabe als eine Zeile mit Häkchen und Antwortzahl in der Liste (Antworten über ▸ aufklappbar, dazu „alle“/„keine“). Kopiert werden nur die angehakten Aufgaben. Die Zeichenzahl zählt jetzt den tatsächlich kopierten Prompt und aktualisiert sich bei jedem Häkchen.
 
 **1.7.2 (27.11.2026)** — Klausur-Modus: Die Bewertungsseite wird automatisch mit allen Versuchen in fester Reihenfolge geöffnet. Bisher zeigte Moodle nur 5 Abgaben in zufälliger Reihenfolge; beim Eintragen standen dann andere SuS auf der Seite, und es kam „Punktefeld nicht auf der Seite“.
 

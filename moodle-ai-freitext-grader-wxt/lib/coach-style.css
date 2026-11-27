@@ -165,7 +165,7 @@ textarea.co-hwunsch {
 .co-vans { color: #475569; font-style: italic; }
 .co-vpkt { color: #1d4ed8; font-variant-numeric: tabular-nums; }
 
-.co-list { margin-top: 10px; max-height: 260px; overflow-y: auto; }
+.co-list { margin-top: 10px; }
 .co-qname { margin-top: 8px; font-size: 12px; font-weight: 600; color: #334155; }
 .co-ok { color: #059669; }
 .co-fehlt { color: #dc2626; }
@@ -269,3 +269,9 @@ textarea.co-hwunsch {
 .co-profi { margin-top: 12px; }
 .co-profi > summary { color: #64748b; }
 .co-schritt { font-weight: 600; margin: 12px 0 4px; }
+
+/* 1.7.3: Aufgabenauswahl im Kurztest-Modus */
+.co-auswahlleiste { display: flex; gap: 10px; align-items: baseline; margin-top: 6px; font-size: 12px; }
+.co-auswahlknopf, .co-aufklapp { cursor: pointer; color: #2563eb; text-decoration: underline; }
+.co-aufklapp { margin-left: 6px; text-decoration: none; font-size: 13px; }
+.co-qname .co-wahl { margin: 0 6px 0 0; vertical-align: middle; }

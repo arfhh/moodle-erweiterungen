@@ -1517,7 +1517,7 @@ ${DATEN_PLATZHALTER}`;
       <p class="co-schritt">1 · Antworten laden</p>
       <label class="co-check"><input type="checkbox" class="co-bereits">
         Auch schon bewertete Antworten neu bewerten</label>
-      <button class="co-go">Kurztest-Aufgaben durchsuchen</button>
+      <button class="co-go">Freitext-Aufgaben durchsuchen</button>
       <div class="co-progress co-hidden"><div class="co-bar"></div><span class="co-ptext"></span></div>
       <div class="co-result co-hidden">
         <p class="co-summary"></p>
@@ -1581,7 +1581,7 @@ ${DATEN_PLATZHALTER}`;
       <p class="co-hinweis co-hzregel"><strong>Horizonte entstehen Aufgabe für Aufgabe.</strong> Öffne die
       Aufgabe über einen der Links unten – im Frageneditor oder auf ihrer Bewertungsseite – und erstelle
       oder überarbeite ihren Horizont dort im Reiter „Horizont“.</p>
-      <div class="co-aufgabenliste"><p class="co-hinweis">Erst im Reiter „1 · Bewerten“ „Kurztest-Aufgaben durchsuchen" –
+      <div class="co-aufgabenliste"><p class="co-hinweis">Erst im Reiter „1 · Bewerten“ „Freitext-Aufgaben durchsuchen" –
       dann stehen hier alle Aufgaben mit ihren Links.</p></div>
       <div class="co-hidden co-althorizont">
       <p class="co-hinweis">Der Erwartungshorizont gehört in die Frage, nicht in die
@@ -1688,6 +1688,8 @@ ${DATEN_PLATZHALTER}`;
 
   const $ = (s) => panel.querySelector(s);
   let ausgabe = null, eintraege = null, horizonte = null;
+  // Abgewaehlte Kurztest-Aufgaben (Schluessel aus ausgabe.fragen), nur fuer diesen Durchlauf (1.7.3).
+  let abgewaehlt = new Set();
 
   // Den Auslese-Durchlauf sichern. Ohne das ist er nach jedem Neuladen der Seite weg
   // und Reiter 2 kann die Punkte nicht mehr rechnen — man müsste alles neu durchsuchen.
@@ -1932,6 +1934,7 @@ ${DATEN_PLATZHALTER}`;
     $('.co-result').classList.add('co-hidden');
     $('.co-progress').classList.remove('co-hidden');
     try {
+      abgewaehlt = new Set();
       ausgabe = await ernten((fertig, gesamt, treffer) => {
         $('.co-bar').style.width = Math.round((fertig / gesamt) * 100) + '%';
         $('.co-ptext').textContent = `${fertig} / ${gesamt} Fragen · ${treffer} Antworten`;
@@ -2083,7 +2086,7 @@ ${DATEN_PLATZHALTER}`;
             nach.textContent = `${ok} nachgetragen`
               + (schlecht.length ? `, ${schlecht.length} fehlgeschlagen` : '');
             if (ok) zustBox.appendChild(el('div', 'co-logzeile',
-              'Bitte „Kurztest-Aufgaben durchsuchen" noch einmal laufen lassen — dann liest '
+              'Bitte „Freitext-Aufgaben durchsuchen" noch einmal laufen lassen — dann liest '
               + 'die Erweiterung den neuen Stand.'));
           });
           zustBox.appendChild(nach);
@@ -2093,19 +2096,62 @@ ${DATEN_PLATZHALTER}`;
 
       const badge = panel.querySelector('.co-badge');
 
+      // Auswahl je Kurztest-Aufgabe (1.7.3): eine Zeile je Aufgabe mit Häkchen und
+      // Antwortzahl; die Antworten selbst nur aufgeklappt. Klausur-Aufgaben stehen
+      // nicht in ausgabe.fragen und bekommen deshalb kein Häkchen.
       const liste = $('.co-list'); liste.innerHTML = '';
-      Object.values(ausgabe.fragen).forEach((f) => {
+      // Aufgaben ohne zu bewertende Antwort (z. B. schon bewertet) erscheinen nicht (1.7.4).
+      const eintraegeListe = Object.entries(ausgabe.fragen)
+        .filter(([, f]) => ausgabe.antworten.some((a) => a.qid === f.qid));
+      if (eintraegeListe.length > 1) {
+        const leiste = el('div', 'co-auswahlleiste');
+        leiste.appendChild(el('span', 'co-hinweis', 'Bewerten:'));
+        [['alle', true], ['keine', false]].forEach(([txt, an]) => {
+          const k = el('a', 'co-auswahlknopf', txt);
+          k.addEventListener('click', () => {
+            abgewaehlt = an ? new Set() : new Set(eintraegeListe.map(([s]) => s));
+            liste.querySelectorAll('.co-wahl').forEach((c) => { c.checked = an; });
+            groesseZeigen();
+          });
+          leiste.appendChild(k);
+        });
+        liste.appendChild(leiste);
+      }
+      eintraegeListe.forEach(([schl, f]) => {
+        const antw = ausgabe.antworten.filter((a) => a.qid === f.qid);
         const kopf = el('div', 'co-qname');
+        const wahl = document.createElement('input');
+        wahl.type = 'checkbox'; wahl.className = 'co-wahl';
+        wahl.checked = !abgewaehlt.has(schl);
+        wahl.disabled = !f.horizont;
+        wahl.title = f.horizont ? 'Diese Aufgabe in den Prompt aufnehmen' : 'Ohne Horizont – wird nicht bewertet';
+        wahl.addEventListener('change', () => {
+          if (wahl.checked) abgewaehlt.delete(schl); else abgewaehlt.add(schl);
+          groesseZeigen();
+        });
+        kopf.appendChild(wahl);
         kopf.appendChild(el('span', f.horizont ? 'co-ok' : 'co-fehlt', f.horizont ? '✓' : '✗'));
-        kopf.appendChild(el('span', 'co-qtext', ` ${f.name} · ${komma(f.max)} P.`));
+        kopf.appendChild(el('span', 'co-qtext',
+          ` ${f.name} · ${komma(f.max)} P. · ${antw.length} ${antw.length === 1 ? 'Antwort' : 'Antworten'}`));
+        const zeilen = el('div', 'co-antwortzeilen co-hidden');
+        if (antw.length) {
+          const auf = el('a', 'co-aufklapp', '▸');
+          auf.title = 'Antworten zeigen';
+          auf.addEventListener('click', () => {
+            const zu = zeilen.classList.toggle('co-hidden');
+            auf.textContent = zu ? '▸' : '▾';
+          });
+          kopf.appendChild(auf);
+        }
         liste.appendChild(kopf);
-        ausgabe.antworten.filter((a) => a.qid === f.qid).forEach((a) => {
+        antw.forEach((a) => {
           const z = el('a', 'co-row');
           z.href = versuchLink(a); z.target = '_blank'; z.rel = 'noopener';
           z.appendChild(el('span', 'co-nr', '#' + a.nr));
           z.appendChild(el('span', 'co-ans', a.antwort.slice(0, 90)));
-          liste.appendChild(z);
+          zeilen.appendChild(z);
         });
+        liste.appendChild(zeilen);
       });
 
       // Reiter 3 gleich mit den fehlenden Fragen füllen
@@ -2127,8 +2173,7 @@ ${DATEN_PLATZHALTER}`;
       abzugFeldAktualisieren();
 
       ernteSichern();
-      const gr = bauePrompt(ausgabe).length;
-      $('.co-groesse').textContent = `Prompt ≈ ${Math.round(gr / 1000)} 000 Zeichen`;
+      groesseZeigen();
       $('.co-result').classList.remove('co-hidden');
       if (ausgabe.fehler.length) {
         $('.co-error').textContent = ausgabe.fehler.length + ' Frage(n) konnten nicht geladen werden.';
@@ -2140,7 +2185,7 @@ ${DATEN_PLATZHALTER}`;
     } finally {
       $('.co-progress').classList.add('co-hidden');
       b.disabled = false;
-      const urText = EINZEL ? 'Antworten dieser Aufgabe neu laden' : 'Kurztest-Aufgaben durchsuchen';
+      const urText = EINZEL ? 'Antworten dieser Aufgabe neu laden' : 'Freitext-Aufgaben durchsuchen';
       const n = (ausgabe && ausgabe.antworten) ? ausgabe.antworten.length : 0;
       // Sichtbare Quittung am Knopf – auch wenn das Ergebnis gleich aussieht wie vorher.
       b.textContent = $('.co-error').classList.contains('co-hidden') ? `✓ Fertig – ${n} Antworten geladen` : '⚠ Nicht fertig – siehe Meldung';
@@ -2148,9 +2193,20 @@ ${DATEN_PLATZHALTER}`;
     }
   });
 
+  // Zeichenzahl NACH dem Filter – so, wie der Prompt tatsächlich kopiert wird (1.7.3).
+  function groesseZeigen() {
+    if (!ausgabe) return;
+    const k = nurMitHorizont(ausgabe);
+    const n = Object.keys(k.fragen).length;
+    const gr = bauePrompt(k).length;
+    $('.co-groesse').textContent = n
+      ? `${n} ${n === 1 ? 'Aufgabe' : 'Aufgaben'} · ${k.antworten.length} Antworten · Prompt ≈ ${Math.round(gr / 1000)} 000 Zeichen`
+      : 'Keine Aufgabe angehakt.';
+  }
+
   function nurMitHorizont(a) {
     const kopie = { meta: { ...a.meta }, fragen: {}, antworten: [] };
-    Object.entries(a.fragen).forEach(([k, f]) => { if (f.horizont) kopie.fragen[k] = f; });
+    Object.entries(a.fragen).forEach(([k, f]) => { if (f.horizont && !abgewaehlt.has(k) && a.antworten.some((x) => x.qid === f.qid)) kopie.fragen[k] = f; });
     const qids = new Set(Object.values(kopie.fragen).map((f) => f.qid));
     kopie.antworten = a.antworten.filter((x) => qids.has(x.qid));
     kopie.meta.antworten = kopie.antworten.length;
@@ -2177,6 +2233,7 @@ ${DATEN_PLATZHALTER}`;
   }
   $('.co-copy').addEventListener('click', async () => {
     if (!ausgabe) return;
+    if (!Object.keys(nurMitHorizont(ausgabe).fragen).length) { groesseZeigen(); return; }
     await inZwischenablage(bauePrompt(nurMitHorizont(ausgabe)));
     quittung('.co-copy', '📋 Bewertungsprompt kopieren', 'eintrag', '.co-json');
   });
@@ -2247,7 +2304,7 @@ ${DATEN_PLATZHALTER}`;
   /* ---- Reiter 2: Eintragen ---- */
 
   const KEINE_ERNTE = 'Zu diesem Test liegen keine ausgelesenen Daten vor. Bitte zuerst in '
-    + 'im Reiter „1 · Bewerten“ „Kurztest-Aufgaben durchsuchen" laufen lassen.';
+    + 'im Reiter „1 · Bewerten“ „Freitext-Aufgaben durchsuchen" laufen lassen.';
 
   function jsonAusFeld(feld) {
     const roh = feld.value.replace(/^\s*```(?:json)?/, '').replace(/```\s*$/, '').trim();
@@ -2606,7 +2663,7 @@ ${DATEN_PLATZHALTER}`;
         ? `⚠ ${fehler} Frage(n) konnten nicht geschrieben werden. Sieh ins Protokoll.`
         : (trocken
           ? `✓ Alle ${ok} Fragen sind erreichbar und haben das Feld. Du kannst eintragen.`
-          : `✓ ${ok} Horizonte stehen jetzt in den Fragen. Lass „Kurztest-Aufgaben durchsuchen“ noch einmal laufen, `
+          : `✓ ${ok} Horizonte stehen jetzt in den Fragen. Lass „Freitext-Aufgaben durchsuchen“ noch einmal laufen, `
             + 'dann sind sie im Bewertungs-Prompt dabei.');
       abschluss.scrollIntoView({ block: 'nearest' });
       if (!fehler && !trocken) {
