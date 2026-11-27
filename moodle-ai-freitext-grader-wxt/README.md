@@ -193,6 +193,8 @@ Version automatisch.
 
 ## Versionshinweise
 
+**1.7.2 (27.11.2026)** — Klausur-Modus: Die Bewertungsseite wird automatisch mit allen Versuchen in fester Reihenfolge geöffnet. Bisher zeigte Moodle nur 5 Abgaben in zufälliger Reihenfolge; beim Eintragen standen dann andere SuS auf der Seite, und es kam „Punktefeld nicht auf der Seite“.
+
 **1.7.1 (27.11.2026)** — Freitextfragen, die die ganze Klasse beantwortet hat, werden vollständig geladen. Moodle lieferte auf der Bewertungsseite nur 5 Versuche je Seite in zufälliger Reihenfolge.
 
 **1.7.0 (18.11.2026)** — Feinere Bewertung bei großen Aufgaben: Teilaufgaben mit mehr als 5 Punkten werden in Fünfteln bewertet (100 / 80 / 60 / 40 / 20 / 0 %), kleinere weiter in Vierteln. Horizont- und Bewertungs-Prompt nennen beide Skalen; die Erweiterung rastet abweichende Werte der KI auf die passende Stufe ein. Ältere Horizonte mit Vierteln bleiben gültig.

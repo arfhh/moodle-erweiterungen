@@ -66,6 +66,28 @@ export function starteGrader() {
                 : null;
   if (!KONTEXT) return;
 
+  // Seit 1.7.2: Moodle zeigt auf der Bewertungsseite ohne Angabe nur 5 Versuche je Seite
+  // in ZUFAELLIGER Reihenfolge. Ausgelesen wird die angezeigte Seite, eingetragen ueber ein
+  // frisches Laden derselben Adresse — bei Zufallsreihenfolge sind das andere SuS, und das
+  // Eintragen schlaegt fehl (live gesehen 27.11.2026: 5 von 27, alle 5 "Punktefeld nicht
+  // auf der Seite"). Deshalb einmal mit allen Versuchen in fester Reihenfolge neu oeffnen.
+  // Der Merker in sessionStorage verhindert eine Schleife, falls Moodle die Angaben verwirft.
+  if (KONTEXT === 'bewertung' && /\/mod\/quiz\/report\.php/.test(location.pathname)) {
+    const q = new URLSearchParams(location.search);
+    if (q.get('mode') === 'grading' && (q.get('pagesize') !== '100' || q.get('order') !== 'date')) {
+      q.set('pagesize', '100');
+      q.set('order', 'date');
+      const ziel = location.pathname + '?' + q.toString();
+      let schon = null;
+      try { schon = sessionStorage.getItem('mag-alle-versuche'); } catch (e) { /* egal */ }
+      if (schon !== ziel) {
+        try { sessionStorage.setItem('mag-alle-versuche', ziel); } catch (e) { /* egal */ }
+        location.replace(ziel);
+        return;
+      }
+    }
+  }
+
   /* ═══════════════════════════════════════════════════════════════════
      2 · KONSTANTEN
      ═══════════════════════════════════════════════════════════════════ */
