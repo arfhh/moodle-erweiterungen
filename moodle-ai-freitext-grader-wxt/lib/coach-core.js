@@ -200,7 +200,7 @@ export function starteCoach(opts) {
   // verlässt needsgrading sofort.
   const seiteUrl = (slot, qid, filter) =>
     `${BASE}?id=${CMID}&mode=grading&slot=${slot}&qid=${qid}` +
-    `&grade=${filter || 'needsgrading'}&qperpage=100`;
+    `&grade=${filter || 'needsgrading'}&pagesize=100&order=date`;
 
   const fragenUrl = (qid) =>
     `${MOODLE_ROOT}/question/bank/editquestion/question.php?id=${qid}&cmid=${CMID}`;

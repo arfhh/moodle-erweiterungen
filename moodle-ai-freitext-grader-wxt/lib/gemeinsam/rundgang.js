@@ -26,7 +26,7 @@ export function rundgangLaden(cmid) {
 
 export function einzelseiteUrl(cmid, e) {
   return location.origin + location.pathname + '?id=' + cmid + '&mode=grading&slot=' + e.slot
-    + '&qid=' + e.qid + '&grade=needsgrading&qperpage=100';
+    + '&qid=' + e.qid + '&grade=needsgrading&pagesize=100&order=date';
 }
 
 export function uebersichtUrl(cmid) {

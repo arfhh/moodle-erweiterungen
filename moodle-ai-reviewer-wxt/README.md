@@ -4,7 +4,7 @@
 
 **📘 Handbuch:** [Handbuch-Moodle-AI-Reviewer.pdf](Handbuch-Moodle-AI-Reviewer.pdf) – Schritt-für-Schritt-Anleitung mit Bildern (liegt auch im Download-ZIP).
 
-Version 2.5.0 · Schwester-Erweiterung zum *Moodle AI Freitext Grader* · für Chrome, Firefox und
+Version 2.5.5 · Schwester-Erweiterung zum *Moodle AI Freitext Grader* · für Chrome, Firefox und
 Edge aus einer Codebasis · Lizenz: Code: MIT · Handbuch und Doku: CC BY-SA 4.0
 
 > Der **Freitext Grader** bewertet Freitext. Der **Reviewer** sieht nach, was der Automat bei
@@ -543,11 +543,15 @@ an der Schule.
 
 ---
 
-*Moodle AI Reviewer – Version 2.5.0 · Entwickelt von A. Spielhoff · Code: MIT · Handbuch und Doku: CC BY-SA 4.0*
+*Moodle AI Reviewer – Version 2.5.5 · Entwickelt von A. Spielhoff · Code: MIT · Handbuch und Doku: CC BY-SA 4.0*
 
 ---
 
 ## Änderungen
+
+**2.5.5 (27.11.2026)**
+
+- Fragen, die viele Lernende beantwortet haben, werden wieder vollständig geladen. Moodle zeigte auf der Bewertungsseite nur 5 Versuche je Seite in zufälliger Reihenfolge; dadurch fehlten bei Pflichtfragen der ganzen Klasse einzelne Versuche (Meldung „nur x von y Versuchen geladen").
 
 **2.5.0 (05.11.2026)**
 

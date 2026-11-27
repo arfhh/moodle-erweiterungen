@@ -170,9 +170,12 @@ export function starteReviewer() {
   // filter: 'autograded' = nur noch nicht manuell bewertete Versuche (fuers Auslesen),
   //         'all'        = alle Versuche der Frage (fuers Eintragen und Gegenpruefen —
   //                        ein manuell bewerteter Versuch verlaesst 'autograded' sofort).
+  // Seit 2.5.5: Moodle kennt `qperpage` nicht. Ohne `pagesize` gelten 5 Versuche je Seite
+  // in zufaelliger Reihenfolge (live gesehen 27.11.2026: Steckbrief, 27 Versuche, nur 20-22
+  // geladen). `order=date` macht jedes Laden gleich.
   const seiteUrl = (slot, qid, filter) =>
     `${BASE}?id=${CMID}&mode=grading&slot=${slot}&qid=${qid}` +
-    `&grade=${filter || 'autograded'}&includeauto=1&qperpage=100`;
+    `&grade=${filter || 'autograded'}&includeauto=1&pagesize=100&order=date`;
 
   /* ================= Fragentext mit Luecken ================= */
 
