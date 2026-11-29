@@ -1,4 +1,4 @@
-/* Moodle AI Freitext Grader 1.8.0 — Klausur-Weg und Frageneditor (aus Moodle AI Grader 3.2.2)
+/* Moodle AI Freitext Grader 1.8.1 — Klausur-Weg und Frageneditor (aus Moodle AI Grader 3.2.2)
  *
  * Wirkt auf zwei Seiten:
  *   A) Bewertungsseite   mod/quiz/report.php               → Reiter Korrektur + Horizont
@@ -33,6 +33,7 @@ import { aufStufe } from './gemeinsam/stufen.js';
 import { verteileAbzug, aufgabenZeile, sprachZeile, gesamtZeile, fmt } from './gemeinsam/klausur-rechnung.js';
 import { svgKnoten, farbe } from './gemeinsam/punkteverteilung.js';
 import { auswertungHtml, kennzahlen, verteilungsBild, fehlerArten } from './gemeinsam/auswertung-pdf.js';
+import { nummeriere, merkePruefsummen, abweichungen } from './gemeinsam/zuordnung.js';
 import { KI_HINWEIS_STANDARD, ohneQuellen, KLAUSUR_KOMPAKT } from './gemeinsam/feedback-optionen.js';
 import { starteCoach } from './coach-core.js';
 import { rundgangLaden, rundgangPosition, einzelseiteUrl, uebersichtUrl } from './gemeinsam/rundgang.js';
@@ -590,7 +591,7 @@ export function starteGrader() {
 
   // Eine Abgabe je Versuch. Namen statt Indizes, damit beim Schreiben nichts verrutscht.
   function leseAbgaben() {
-    return $$('input[id$="-mark"]').map((feld, i) => {
+    const liste = $$('input[id$="-mark"]').map((feld, i) => {
       const c = containerVon(feld);
       const essay = c && c.querySelector('.qtype_essay_response');
       const kommentar = c && c.querySelector('textarea[name$="-comment"]');
@@ -608,6 +609,39 @@ export function starteGrader() {
         anker: c && c.id ? '#' + c.id : ''
       };
     }).filter(a => a.markfeld);
+    return festeNummern(liste);
+  }
+
+  // Seit 1.8.1: feste Nummer je Versuch statt Position auf der Seite (gemeinsam/zuordnung.js).
+  // Erst wenn die gespeicherte Karte geladen ist — sonst bliebe es bei der Position und
+  // eine frische Karte wuerde die gespeicherte ueberschreiben.
+  let KARTE = null, karteGeladen = false;
+  function festeNummern(liste) {
+    if (!karteGeladen) return liste;
+    const r = nummeriere(KARTE, liste);
+    if (r.geaendert) { KARTE = r.karte; speichereKarte(); }
+    liste.forEach(a => { a.nr = r.nummern.get(a.markfeld) || a.nr; });
+    return liste.sort((x, y) => x.nr - y.nr);
+  }
+  function speichereKarte() {
+    if (!(typeof browser !== 'undefined' && browser.storage) || !KARTE) return;
+    browser.storage.local.get(['magZuordnungen'], r => {
+      const alle = Object.assign({}, r.magZuordnungen || {});
+      alle[seitenSchluessel()] = Object.assign({}, KARTE, { stand: Date.now() });
+      Object.keys(alle).sort((x, y) => (alle[y].stand || 0) - (alle[x].stand || 0)).slice(40)
+        .forEach(k => delete alle[k]);
+      browser.storage.local.set({ magZuordnungen: alle });
+    });
+  }
+  function ladeKarte() {
+    return new Promise(fertig => {
+      if (!(typeof browser !== 'undefined' && browser.storage)) { karteGeladen = true; return fertig(); }
+      browser.storage.local.get(['magZuordnungen'], r => {
+        KARTE = (r.magZuordnungen || {})[seitenSchluessel()] || null;
+        karteGeladen = true;
+        fertig();
+      });
+    });
   }
 
   /* --- Abgabe in Aufgaben zerlegen (die drei Stufen) ---
@@ -1649,7 +1683,12 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
       <div class="mag-liste" data-rolle="kliste"></div>
       <div class="mag-protokoll" data-rolle="klog" hidden></div>
       <div class="mag-reihe" data-rolle="keintragen" hidden>
+        <button class="mag-btn mag-btn-rand" data-tu="kvorfuellen">👁 In Moodle vorausfüllen</button>
         <button class="mag-btn mag-btn-ok" data-tu="kschreiben">Alle eintragen</button>
+      </div>
+      <div class="mag-reihe" data-rolle="kvorgefuellt" hidden>
+        <button class="mag-btn mag-btn-ok" data-tu="kmoodlespeichern">💾 Vorausgefülltes in Moodle speichern</button>
+        <button class="mag-btn mag-btn-klein mag-btn-rand" data-tu="kzumspeichern">⬇ zum Moodle-Knopf „Speichern"</button>
       </div>
       <details class="mag-details mag-profi">
         <summary>Für Fortgeschrittene</summary>
@@ -2425,6 +2464,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
       b.addEventListener('click', () => {
         if (!horizont) return status('kstatus',
           'Kein Erwartungshorizont — bitte erst den Reiter „Horizont" verwenden.', true);
+        if (KARTE) { merkePruefsummen(KARTE, abgaben.slice(von, bis)); speichereKarte(); }
         kopiere(baueKorrekturPrompt(abgaben.slice(von, bis), horizont, t + 1, teile),
           'kstatus', teile === 1 ? 'Prompt kopiert.' : 'Teil ' + (t + 1) + ' kopiert.', 'kjson');
       });
@@ -2450,6 +2490,15 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
       const liste = leseJson(roh, 'bewertungen').filter(b => b && b.nr != null);
       const { fehlend, doppelt } = pruefeVollstaendig(liste, abgaben.map(a => a.nr));
       if (doppelt.length) throw new Error('Abgabe ' + doppelt.join(', ') + ' kommt doppelt vor.');
+      // Seit 1.8.1: Passt eine Nummer nicht mehr zur Antwort, die beim Kopieren im Prompt
+      // stand, wird gesperrt — sonst landet die Bewertung bei der falschen Person.
+      const ab = abweichungen(KARTE, abgaben, liste.map(b => b.nr));
+      if (KARTE && ab.length) {
+        R('keintragen').hidden = true; eintragungen = null; R('kuebersicht').hidden = true;
+        R('kliste').replaceChildren();
+        throw new Error('Gesperrt – ' + ab.map(x => 'Abgabe ' + x.nr + ': ' + x.grund).join('; ')
+          + '. Bitte den Prompt neu kopieren und neu bewerten lassen.');
+      }
       if (fehlend.length && !teilErlaubt) {
         const box0 = R('kliste'); box0.innerHTML = '';
         R('keintragen').hidden = true;
@@ -2536,6 +2585,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
         + ' — bitte den fehlenden Teil nachreichen.';
       status('kstatus', meldung, fehlend.length > 0);
       R('keintragen').hidden = eintragungen.length === 0;
+      R('kvorgefuellt').hidden = true;
       bewertungen = liste;
       auswertung = ausw.zeilen.length ? ausw : null;
       uebersichtZeigen(auswertung);
@@ -2682,6 +2732,43 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
     box.hidden = false;
   }
 
+  /* --- In Moodle vorausfuellen (seit 1.8.1) ---
+     Schreibt Punkte und Feedback nur in die sichtbaren Felder der Bewertungsseite und
+     markiert sie gelb. Gespeichert wird erst mit Moodles „Speichern" (oder dem Knopf im
+     Panel, der genau diesen Knopf drueckt). So steht jedes Feedback direkt unter der
+     Antwort, zu der es gehoert. */
+  function moodleSpeichernKnopf() {
+    const feld = eintragungen && eintragungen[0] && $('input[name="' + CSS.escape(eintragungen[0].markfeld) + '"]');
+    const form = (feld && feld.form) || $('#manualgradingform') || $('form[action*="report.php"]');
+    return form && (form.querySelector('input[type="submit"][name="submit"]')
+      || form.querySelector('input[type="submit"], button[type="submit"]'));
+  }
+
+  function vorausfuellen() {
+    if (!eintragungen || !eintragungen.length) return;
+    let ok = 0, fehler = 0, erstes = null;
+    eintragungen.forEach(e => {
+      const mark = $('input[name="' + CSS.escape(e.markfeld) + '"]');
+      if (!mark) { fehler++; return; }
+      mark.value = komma(e.punkte);
+      mark.dispatchEvent(new Event('input', { bubbles: true }));
+      mark.dispatchEvent(new Event('change', { bubbles: true }));
+      mark.style.background = '#fff3bf';
+      mark.style.outline = '2px solid #eab308';
+      try { if (e.kommentarfeld) schreibeEditorfeldLive(e.kommentarfeld, e.feedbackHtml); }
+      catch (err) { fehler++; return; }
+      const que = mark.closest('.que');
+      if (que) { que.style.outline = '3px solid #eab308'; que.style.outlineOffset = '4px'; }
+      if (!erstes) erstes = que || mark;
+      ok++;
+    });
+    R('kvorgefuellt').hidden = !ok;
+    if (erstes) erstes.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    status('kstatus', ok + ' Arbeiten gelb vorausgefüllt – noch NICHT gespeichert. Prüfen, dann „💾 Vorausgefülltes '
+      + 'in Moodle speichern" oder unten auf der Seite „Speichern". Neu laden verwirft alles.'
+      + (fehler ? '  ⚠ ' + fehler + ' Feld(er) nicht gefunden.' : ''), fehler > 0);
+  }
+
   async function korrekturEintragen(trocken) {
     if (!eintragungen || !eintragungen.length) return;
     const log = protokoll('klog');
@@ -2760,6 +2847,17 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
     kedit:    () => oeffnePromptEditor('korrektur'),
     kpruefen: korrekturPruefen,
     kpdf:     () => druckeAuswertung(auswertung),
+    kvorfuellen: vorausfuellen,
+    kmoodlespeichern: () => {
+      const k = moodleSpeichernKnopf();
+      if (!k) return status('kstatus', 'Moodles Speichern-Knopf nicht gefunden – bitte unten auf der Seite speichern.', true);
+      status('kstatus', 'Wird in Moodle gespeichert …');
+      k.click();
+    },
+    kzumspeichern: () => {
+      const k = moodleSpeichernKnopf();
+      if (k) k.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    },
     kpdfalt:  async () => druckeAuswertung(auswertung || await ladeAuswertung()),
     kschreiben: () => {
       // Review-Pflicht im Klausur-Weg: jede Karte muss einmal sichtbar gewesen sein.
@@ -2930,7 +3028,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
   });
 
   /* --- Start --- */
-  ladeEinstellungen().then(() => {
+  Promise.all([ladeEinstellungen(), ladeKarte()]).then(() => {
     try {
       const kb = panel.querySelector('.mag-kopfbild');
       if (kb) kb.src = browser.runtime.getURL('icon/128.png');

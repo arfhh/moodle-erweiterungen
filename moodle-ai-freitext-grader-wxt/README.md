@@ -1,6 +1,6 @@
 # Moodle AI Freitext Grader
 
-Version 1.8.0 · für Chrome, Firefox und Edge aus einer Codebasis · Lizenz: Code: MIT · Handbuch und Doku: CC BY-SA 4.0
+Version 1.8.1 · für Chrome, Firefox und Edge aus einer Codebasis · Lizenz: Code: MIT · Handbuch und Doku: CC BY-SA 4.0
 
 **📘 Handbuch:** [Handbuch-Moodle-AI-Freitext-Grader.pdf](Handbuch-Moodle-AI-Freitext-Grader.pdf) – Schritt-für-Schritt-Anleitung mit Bildern (liegt auch im Download-ZIP).
 
@@ -192,6 +192,8 @@ Danach die Moodle-Seite einmal **neu laden** (F5), falls sie schon offen war.
 Version automatisch.
 
 ## Versionshinweise
+
+**1.8.1 (29.11.2026)** — Feste Nummern je Versuch: Eine Abgabe behält ihre Nummer, auch wenn Moodle die Versuche zwischen Prompt und Eintragen anders sortiert (bisher konnten Bewertungen dadurch bei der falschen Person landen). Dazu eine Prüfsumme der Antwort: Passt sie nicht mehr zum Prompt, sperrt die Erweiterung das Eintragen. Neuer Knopf „👁 In Moodle vorausfüllen“: schreibt Punkte und Feedback gelb markiert in die Felder der Bewertungsseite, ohne zu speichern; gespeichert wird mit „💾 Vorausgefülltes in Moodle speichern“ oder Moodles eigenem Knopf.
 
 **1.8.0 (29.11.2026)** — Klausur-Weg: Nach dem Einfügen der KI-Antwort erscheint über den Karten eine Punkteübersicht mit Durchschnitt, Spannweite, Fehlerquote, Punkteverteilung (Balken, weiche Verteilungskurve, Durchschnitt als gelber Punkt) und „Ø erreicht“ je Aufgabe. „Als PDF speichern“ öffnet eine Druckseite mit allen Arbeiten samt Namen (sortiert nach Name), Klassendurchschnitt, Diagrammen und Fehlerarten der Klasse – auch noch nach dem Eintragen. Die Namen liest die Erweiterung erst beim Drucken von der Moodle-Seite; gespeichert wird die Übersicht ohne Namen. Der Sprachabzug wird jetzt nach Höchstpunkten auf die Aufgaben verteilt, und das Feedback rechnet sichtbar: „1 von 1 P. (Abzug −0,1 P. Rechtschreibung) = 0,9 P.“, „Rechtschreibung und Sprache: −0,9 P. = 9 % der Gesamtpunkte, höchstens 10 % (…)“, „Gesamt: 5 P. (−0,9 P. Rechtschreibung) = 4,1 (gerundet 4) von 10 Punkten“. Neue Punkteschritte 0,1.
 
