@@ -1,6 +1,6 @@
 # Moodle AI Freitext Grader
 
-Version 1.5.0 · für Chrome, Firefox und Edge aus einer Codebasis · Lizenz: Code: MIT · Handbuch und Doku: CC BY-SA 4.0
+Version 1.8.0 · für Chrome, Firefox und Edge aus einer Codebasis · Lizenz: Code: MIT · Handbuch und Doku: CC BY-SA 4.0
 
 **📘 Handbuch:** [Handbuch-Moodle-AI-Freitext-Grader.pdf](Handbuch-Moodle-AI-Freitext-Grader.pdf) – Schritt-für-Schritt-Anleitung mit Bildern (liegt auch im Download-ZIP).
 
@@ -192,6 +192,8 @@ Danach die Moodle-Seite einmal **neu laden** (F5), falls sie schon offen war.
 Version automatisch.
 
 ## Versionshinweise
+
+**1.8.0 (29.11.2026)** — Klausur-Weg: Nach dem Einfügen der KI-Antwort erscheint über den Karten eine Punkteübersicht mit Durchschnitt, Spannweite, Fehlerquote, Punkteverteilung (Balken, weiche Verteilungskurve, Durchschnitt als gelber Punkt) und „Ø erreicht“ je Aufgabe. „Als PDF speichern“ öffnet eine Druckseite mit allen Arbeiten samt Namen (sortiert nach Name), Klassendurchschnitt, Diagrammen und Fehlerarten der Klasse – auch noch nach dem Eintragen. Die Namen liest die Erweiterung erst beim Drucken von der Moodle-Seite; gespeichert wird die Übersicht ohne Namen. Der Sprachabzug wird jetzt nach Höchstpunkten auf die Aufgaben verteilt, und das Feedback rechnet sichtbar: „1 von 1 P. (Abzug −0,1 P. Rechtschreibung) = 0,9 P.“, „Rechtschreibung und Sprache: −0,9 P. = 9 % der Gesamtpunkte, höchstens 10 % (…)“, „Gesamt: 5 P. (−0,9 P. Rechtschreibung) = 4,1 (gerundet 4) von 10 Punkten“. Neue Punkteschritte 0,1.
 
 **1.7.4 (27.11.2026)** — Der Knopf heißt jetzt „Freitext-Aufgaben durchsuchen“ (er findet Kurztest- und Klausur-Aufgaben). Aufgaben ohne zu bewertende Antwort stehen nicht mehr in der Liste und nicht im Prompt – das kürzt ihn deutlich. Die Aufgabenliste ist keine kleine Scrollbox mehr.
 

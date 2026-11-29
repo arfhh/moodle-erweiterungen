@@ -212,3 +212,15 @@
 .mag-kastenzeile .mag-btn { flex: none; }
 .mag-profi { margin-top: 14px; }
 .mag-profi > summary { color: #64748b; }
+
+/* 1.8.0 · Punkteuebersicht im Klausur-Weg: nur Mittelwerte, das PDF ist ausfuehrlich. */
+.mag-ueb { border: 1px solid #c9d6ef; border-radius: 7px; background: #fff; padding: 8px 10px; margin-top: 8px; }
+.mag-ueb-kopf { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mag-ueb-titel { font-weight: 700; font-size: 12.5px; }
+.mag-ueb-kopf .mag-btn { width: auto; margin: 0; padding: 4px 10px; }
+.mag-ueb-kz, .mag-ueb-aufg { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 6px; margin: 8px 0; }
+.mag-ueb-zahl { background: #f4f6f8; border-radius: 5px; padding: 4px 6px; text-align: center; }
+.mag-ueb-zahl span { display: block; font-size: 10.5px; color: #5a6672; }
+.mag-ueb-zahl b { font-size: 13px; }
+.mag-ueb-bild svg { display: block; }
+.mag-ueb-unter { font-size: 11px; color: #5a6672; margin-top: 4px; }

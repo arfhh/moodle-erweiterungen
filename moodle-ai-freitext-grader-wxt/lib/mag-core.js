@@ -1,4 +1,4 @@
-/* Moodle AI Freitext Grader 1.5.0 — Klausur-Weg und Frageneditor (aus Moodle AI Grader 3.2.2)
+/* Moodle AI Freitext Grader 1.8.0 — Klausur-Weg und Frageneditor (aus Moodle AI Grader 3.2.2)
  *
  * Wirkt auf zwei Seiten:
  *   A) Bewertungsseite   mod/quiz/report.php               → Reiter Korrektur + Horizont
@@ -30,6 +30,9 @@ import { fassungAusAbzeichen, neuesteFassungHorizont } from './gemeinsam/fassung
 import { metaAusText, metaZeilenHtml, istMetaZeile, stufeVon, anredeFuer, NIVEAU_WORT } from './gemeinsam/horizont-meta.js';
 import { rsAnteil, fehlerGewicht, woerter, rsErklaerung, rsPromptSatz } from './gemeinsam/rechtschreibung.js';
 import { aufStufe } from './gemeinsam/stufen.js';
+import { verteileAbzug, aufgabenZeile, sprachZeile, gesamtZeile, fmt } from './gemeinsam/klausur-rechnung.js';
+import { svgKnoten, farbe } from './gemeinsam/punkteverteilung.js';
+import { auswertungHtml, kennzahlen, verteilungsBild, fehlerArten } from './gemeinsam/auswertung-pdf.js';
 import { KI_HINWEIS_STANDARD, ohneQuellen, KLAUSUR_KOMPAKT } from './gemeinsam/feedback-optionen.js';
 import { starteCoach } from './coach-core.js';
 import { rundgangLaden, rundgangPosition, einzelseiteUrl, uebersichtUrl } from './gemeinsam/rundgang.js';
@@ -704,45 +707,27 @@ export function starteGrader() {
     const gew = fehlerGewicht(bewertung.fehler);
     const wz = woerter(abgabe.text);
     const anteil = rsAnteil(gew, wz);
-    const abzug = Math.min(hoechstabzug * anteil, inhalt);
 
-    // Abzug proportional zur Aufgabenpunktzahl verteilen.
-    teil.forEach(t => {
-      const anteilT = inhalt > 0 ? t.roh / inhalt : 0;
-      t.abzug = abzug * anteilT;
-      t.netto = Math.max(0, t.roh - t.abzug);
-    });
+    // Seit 1.8.0: Abzug nach HOECHSTpunkten verteilen, je Aufgabe auf das Erreichte
+    // gedeckelt (gemeinsam/klausur-rechnung.js). Der tatsaechliche Abzug ist die Summe.
+    const abzug = verteileAbzug(teil, hoechstabzug * anteil, gesamtMax);
+    const exakt = Math.max(0, inhalt - abzug);
 
-    // Gerundet wird die GESAMTpunktzahl — nur sie traegt Moodle ein. Wuerde jede
-    // Teilaufgabe einzeln gerundet, verschwaende ein kleiner Rechtschreibabzug
-    // spurlos und die Summe kletterte nach oben.
+    // Gerundet wird NUR die Gesamtpunktzahl — nur sie traegt Moodle ein. Die Teilzeilen
+    // im Feedback zeigen die ungerundete Rechnung (Inhalt − Abzug = Netto).
     const schritt = schrittOverride || parseFloat(E.punkteschritte) || 0.5;
-    const summe = rundePunkte(teil.reduce((s, t) => s + t.netto, 0), gesamtMax, schritt);
-
-    // Die Teilpunkte fuers Feedback so runden, dass ihre Summe die Gesamtpunktzahl
-    // wirklich ergibt (groesste Reste zuerst) — sonst widerspricht sich das Feedback.
-    teil.forEach(t => {
-      t.punkte = Math.max(0, Math.floor(t.netto / schritt + 1e-9) * schritt);
-      t.rest = t.netto - t.punkte;
-    });
-    let offen = Math.round((summe - teil.reduce((s, t) => s + t.punkte, 0)) / schritt);
-    const nachRest = teil.slice().sort((a, b) => b.rest - a.rest);
-    for (let i = 0; offen > 0 && i < nachRest.length * 4; i++) {
-      const t = nachRest[i % nachRest.length];
-      if (t.punkte + schritt <= t.max + 1e-9) { t.punkte += schritt; offen--; }
-    }
-    for (let i = 0; offen < 0 && i < nachRest.length * 4; i++) {
-      const t = nachRest[nachRest.length - 1 - (i % nachRest.length)];
-      if (t.punkte - schritt >= -1e-9) { t.punkte -= schritt; offen++; }
-    }
-    teil.forEach(t => { t.punkte = Math.round(t.punkte * 100) / 100; });
+    const summe = rundePunkte(exakt, gesamtMax, schritt);
+    teil.forEach(t => { t.punkte = t.roh; });
     return {
       teil: teil,
       wortzahl: wz,
       fehlerGewichtet: gew,
       fehlerDichte: wz > 0 ? Math.round((gew * 1000) / wz) / 10 : 0,
       hoechstabzug: Math.round(hoechstabzug * 100) / 100,
+      rsProzent: rsProzent,
+      inhalt: Math.round(inhalt * 100) / 100,
       abzug: Math.round(abzug * 100) / 100,
+      exakt: Math.round(exakt * 100) / 100,
       gesamt: summe,
       max: gesamtMax,
       fehlendeAufgaben: fehlendeAufgaben
@@ -1242,8 +1227,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
       const block = (horizontBloecke || []).find(b => b.nr === nrKey(a.nr));
       const name = 'Aufgabe ' + nrKey(a.nr) + (block && block.kopf.includes('·')
         ? ' – ' + block.kopf.split('·').slice(1).join('·').replace(/\(.*?\)/, '').trim() : '');
-      let zeile = name + ': ' + (t ? komma(t.punkte) : '?') + ' von ' + (t ? komma(Math.round(t.max * 100) / 100) : '?') + ' P.';
-      if (t && t.abzug > 0.004) zeile += ' (davon −' + komma(Math.round(t.abzug * 100) / 100) + ' P. Rechtschreibung)';
+      const zeile = t ? aufgabenZeile(name, t) : name + ': ? P.';
       abs.push(zeile + '\n' + (a.begruendung || '').trim());
     });
 
@@ -1257,9 +1241,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
     const fehler = bewertung.fehler || [];
     let sprache = 'Rechtschreibung und Sprache: ';
     if (rechnung.abzug > 0.004) {
-      sprache += 'Abzug ' + komma(rechnung.abzug) + ' von höchstens '
-               + komma(rechnung.hoechstabzug) + ' P. ('
-               + komma(rechnung.fehlerDichte) + ' Fehler je 100 Wörter).';
+      sprache += sprachZeile(rechnung.abzug, rechnung.max, rechnung.rsProzent, rechnung.fehlerDichte) + '.';
     } else if (fehler.length) {
       sprache += 'kein Punktabzug, aber ein paar Stellen zum Nachschauen.';
     } else {
@@ -1274,7 +1256,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
     abs.push(sprache);
 
     if (bewertung.zusammenfassung) abs.push(bewertung.zusammenfassung.trim());
-    abs.push('Gesamt: ' + komma(rechnung.gesamt) + ' von ' + komma(rechnung.max) + ' Punkten.');
+    abs.push(gesamtZeile(rechnung.inhalt, rechnung.abzug, rechnung.exakt, rechnung.gesamt, rechnung.max));
 
     return abs.filter(Boolean).map(quellenWeg).join('\n\n');
   }
@@ -1599,6 +1581,9 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
         Bestätigung.</p>
       </details>
       <div class="mag-status" data-rolle="kstatus"></div>
+      <div class="mag-reihe" data-rolle="kpdfalt" hidden>
+        <button class="mag-btn mag-btn-klein mag-btn-rand" data-tu="kpdfalt"></button>
+      </div>
       <div class="mag-rahmen">
         <div class="mag-kastenzeile"><span data-rolle="kkurz"></span>
           <button class="mag-btn mag-btn-klein mag-btn-rand" data-tu="kaendern">ändern</button></div>
@@ -1618,7 +1603,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
         </select>
         <label>Punkteschritte</label>
         <select data-opt="punkteschritte">
-          <option value="0.25">0,25</option><option value="0.5">0,5</option><option value="1">1 – nur ganze Punkte</option>
+          <option value="0.1">0,1</option><option value="0.25">0,25</option><option value="0.5">0,5</option><option value="1">1 – nur ganze Punkte</option>
         </select>
         <div class="mag-rahmen-titel" style="margin-top:8px">Aus dem gespeicherten Horizont dieser Aufgabe</div>
         <div data-rolle="krahmen"></div>
@@ -1660,6 +1645,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
       <textarea data-rolle="kjson" rows="5" placeholder="Antwort der KI hier einfügen"></textarea>
       <button class="mag-btn mag-btn-primary" data-tu="kpruefen" hidden>🔍 Prüfen</button>
       <div class="mag-hinweis" data-rolle="rsabgleich" hidden></div>
+      <div class="mag-ueb" data-rolle="kuebersicht" hidden></div>
       <div class="mag-liste" data-rolle="kliste"></div>
       <div class="mag-protokoll" data-rolle="klog" hidden></div>
       <div class="mag-reihe" data-rolle="keintragen" hidden>
@@ -1767,6 +1753,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
   /* --- Zustand --- */
   let horizontAufgaben = null;   // aus der KI gelesen, noch nicht geschrieben
   let bewertungen      = null;   // geprüfte Bewertungen
+  let auswertung       = null;   // Punkteuebersicht der zuletzt geprueften Bewertung (ohne Namen)
   let eintragungen     = null;   // fertig gerechnete Einträge
   let letzterReiter    = REITER[0][0];
   let kurztestSeite    = false;  // Einzelseite einer Kurztest-Frage -> Kurztest-Weg eingebettet
@@ -2467,6 +2454,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
         const box0 = R('kliste'); box0.innerHTML = '';
         R('keintragen').hidden = true;
         eintragungen = null;
+        R('kuebersicht').hidden = true;
         const abgl0 = R('rsabgleich'); if (abgl0) abgl0.hidden = true;
         const da = abgaben.length - fehlend.length;
         status('kstatus', 'Teil erkannt: ' + da + ' von ' + abgaben.length + ' Abgaben. '
@@ -2490,12 +2478,25 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
 
       eintragungen = [];
       let ohneAenderung = 0;
+      // Seit 1.8.0: Punkteuebersicht ueber ALLE bewerteten Abgaben, auch unveraenderte.
+      const ausw = { stand: Date.now(), kurs: kursName(), frage: frageName(), max: 0,
+        rsProzent: effRs, aufgaben: [], zeilen: [] };
 
       liste.forEach(b => {
         const abgabe = abgaben.find(a => a.nr === Number(b.nr));
         if (!abgabe) return;
         const rechnung = rechneAbgabe(abgabe, b, bloecke, effRs, effSchritt);
         const text = baueFeedback(b, rechnung, bloecke);
+        if (!ausw.aufgaben.length) {
+          ausw.max = rechnung.max;
+          ausw.aufgaben = rechnung.teil.map(t => ({ nr: t.nr, max: Math.round(t.max * 100) / 100 }));
+        }
+        ausw.zeilen.push({
+          nr: abgabe.nr, markfeld: abgabe.markfeld,
+          teil: rechnung.teil.map(t => ({ nr: t.nr, max: t.max, roh: t.roh, abzug: t.abzug, netto: t.netto })),
+          inhalt: rechnung.inhalt, abzug: rechnung.abzug, exakt: rechnung.exakt, gesamt: rechnung.gesamt,
+          fehlerDichte: rechnung.fehlerDichte, wortzahl: rechnung.wortzahl, kategorien: fehlerArten(b.fehler)
+        });
         if (Math.abs(rechnung.gesamt - abgabe.ist) < 0.005 && !abgabe.kommentarfeld) {
           ohneAenderung++; return;
         }
@@ -2536,9 +2537,149 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
       status('kstatus', meldung, fehlend.length > 0);
       R('keintragen').hidden = eintragungen.length === 0;
       bewertungen = liste;
+      auswertung = ausw.zeilen.length ? ausw : null;
+      uebersichtZeigen(auswertung);
+      if (auswertung) speichereAuswertung(auswertung);
     } catch (e) {
       status('kstatus', 'Konnte nicht gelesen werden: ' + e.message, true);
     }
+  }
+
+  /* --- Punkteuebersicht und PDF (seit 1.8.0) ---
+     Im Panel nur Mittelwerte; die Druckseite mit Namen entsteht erst auf Knopfdruck.
+     Gespeichert wird die Auswertung OHNE Namen (je Aufgabe der Seite), damit das PDF
+     auch nach „Alle eintragen" und dem Neuladen noch erstellt werden kann. */
+
+  function seitenSchluessel() {
+    const q = new URLSearchParams(location.search);
+    return [q.get('id') || '', q.get('slot') || '', q.get('qid') || ''].join(':');
+  }
+
+  function kursName() {
+    const h = $('.page-header-headings h1') || $('#page-header h1') || $('header h1');
+    return h ? h.innerText.trim() : '';
+  }
+
+  function frageName() {
+    const kandidat = $$('#region-main h2, #region-main h3')
+      .map(h => h.innerText.trim()).find(s => /frage|question/i.test(s) && s.length < 140);
+    if (kandidat) return kandidat;
+    const a = ersteZeile(leseAufgabenstellung());
+    return a.length > 80 ? a.slice(0, 78) + ' …' : a;
+  }
+
+  // Name je Versuch: Moodle setzt vor jede Frage eine Ueberschrift
+  // „Versuch Nummer 1 für Vorname Nachname" (englisch „Attempt number 1 for …").
+  // Ohne Namen (ausgeblendet) bleibt „Arbeit N" stehen.
+  function leseNamen() {
+    const namen = new Map();
+    $$('input[id$="-mark"]').forEach(feld => {
+      const que = feld.closest('.que') || containerVon(feld);
+      let name = '';
+      for (let e = que && que.previousElementSibling, i = 0; e && i < 4 && !name; e = e.previousElementSibling, i++) {
+        if (!/^H[2-6]$/.test(e.tagName)) continue;
+        const m = e.innerText.trim().match(/\b(?:für|for|von)\s+(.+?)\s*(?:\(.*\))?$/i);
+        if (m) name = m[1].trim();
+      }
+      if (!name && que) {
+        const link = que.querySelector('a[href*="/user/view.php"], a[href*="/user/profile.php"]');
+        if (link) name = link.innerText.trim();
+      }
+      if (name && feld.name) namen.set(feld.name, name);
+    });
+    return namen;
+  }
+
+  function speichereAuswertung(a) {
+    if (!(typeof browser !== 'undefined' && browser.storage)) return;
+    browser.storage.local.get(['magAuswertungen'], r => {
+      const alle = Object.assign({}, r.magAuswertungen || {});
+      alle[seitenSchluessel()] = a;
+      // Nur die letzten 30 Aufgaben behalten.
+      Object.keys(alle).sort((x, y) => (alle[y].stand || 0) - (alle[x].stand || 0)).slice(30)
+        .forEach(k => delete alle[k]);
+      browser.storage.local.set({ magAuswertungen: alle });
+    });
+  }
+
+  function ladeAuswertung() {
+    return new Promise(fertig => {
+      if (!(typeof browser !== 'undefined' && browser.storage)) return fertig(null);
+      browser.storage.local.get(['magAuswertungen'], r => fertig((r.magAuswertungen || {})[seitenSchluessel()] || null));
+    });
+  }
+
+  function uebersichtZeigen(a) {
+    const box = R('kuebersicht');
+    if (!box) return;
+    box.replaceChildren();
+    box.hidden = !a;
+    if (!a) return;
+    const k = kennzahlen(a);
+    const kopf = el('div', 'mag-ueb-kopf');
+    kopf.appendChild(el('span', 'mag-ueb-titel', '📊 Punkteübersicht'));
+    const pdf = el('button', 'mag-btn mag-btn-klein mag-btn-rand', '📄 Als PDF speichern');
+    pdf.dataset.tu = 'kpdf';
+    kopf.appendChild(pdf);
+    box.appendChild(kopf);
+    const kz = el('div', 'mag-ueb-kz');
+    [['Durchschnitt', fmt(Math.round(k.mittel * 10) / 10) + ' / ' + fmt(a.max)],
+     ['Spannweite', fmt(k.min) + ' – ' + fmt(k.max)],
+     ['Fehlerquote Ø', fmt(Math.round(k.fehlerMittel * 10) / 10) + ' %']].forEach(([l, w]) => {
+      const d = el('div', 'mag-ueb-zahl');
+      d.appendChild(el('span', null, l)); d.appendChild(el('b', null, w));
+      kz.appendChild(d);
+    });
+    box.appendChild(kz);
+    const v = verteilungsBild(a);
+    if (v.n) { const bild = el('div', 'mag-ueb-bild'); bild.appendChild(svgKnoten(v.svg)); box.appendChild(bild); }
+    box.appendChild(el('div', 'mag-ueb-unter', 'Ø erreicht je Aufgabe'));
+    const reihe = el('div', 'mag-ueb-aufg');
+    k.aufgaben.forEach(au => {
+      const d = el('div', 'mag-ueb-zahl');
+      d.appendChild(el('span', null, au.nr));
+      const b = el('b', null, au.prozent + ' %'); b.style.color = farbe(au.prozent);
+      d.appendChild(b);
+      reihe.appendChild(d);
+    });
+    box.appendChild(reihe);
+    box.appendChild(el('div', 'mag-hinweis', k.n + ' Arbeiten' + (k.leer ? ', davon ' + k.leer + ' leer' : '')
+      + ' · mit Sprachabzug: ' + k.mitAbzug + '. Das PDF enthält zusätzlich jede Arbeit mit Namen.'));
+  }
+
+  // Druckseite in einem unsichtbaren Rahmen der Seite: der Druckdialog erlaubt
+  // „Als PDF sichern". Kein neues Fenster, kein document.write (Firefox-Linter).
+  function druckeAuswertung(a) {
+    if (!a) return status('kstatus', 'Keine Punkteübersicht vorhanden.', true);
+    const html = auswertungHtml(a, leseNamen(), VERSION);
+    const alt = document.getElementById('mag-druckrahmen');
+    if (alt) alt.remove();
+    const rahmen = document.createElement('iframe');
+    rahmen.id = 'mag-druckrahmen';
+    rahmen.setAttribute('aria-hidden', 'true');
+    rahmen.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    rahmen.addEventListener('load', () => {
+      try {
+        rahmen.contentWindow.focus();
+        rahmen.contentWindow.print();
+        status('kstatus', 'Druckdialog geöffnet – dort „Als PDF sichern" wählen. Die Datei enthält Namen.');
+      } catch (e) {
+        status('kstatus', 'Drucken nicht möglich: ' + e.message, true);
+      }
+      setTimeout(() => rahmen.remove(), 60000);
+    }, { once: true });
+    rahmen.srcdoc = html;
+    document.body.appendChild(rahmen);
+  }
+
+  async function altePdfAnbieten() {
+    const a = await ladeAuswertung();
+    const box = R('kpdfalt');
+    if (!box || !a || auswertung) return;
+    const knopfP = box.querySelector('button');
+    knopfP.textContent = '📄 Punkteübersicht vom ' + new Date(a.stand).toLocaleString('de-DE',
+      { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' als PDF';
+    box.hidden = false;
   }
 
   async function korrekturEintragen(trocken) {
@@ -2618,6 +2759,8 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
 
     kedit:    () => oeffnePromptEditor('korrektur'),
     kpruefen: korrekturPruefen,
+    kpdf:     () => druckeAuswertung(auswertung),
+    kpdfalt:  async () => druckeAuswertung(auswertung || await ladeAuswertung()),
     kschreiben: () => {
       // Review-Pflicht im Klausur-Weg: jede Karte muss einmal sichtbar gewesen sein.
       const karten = $$('.mag-karte', R('kliste'));
@@ -2845,6 +2988,7 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
       const n = leseAbgaben().length;
       if (!mehrereFragen) status('kstatus', n ? n + ' Arbeiten auf dieser Seite.' : 'Keine Arbeiten gefunden.');
       horizontStatusAnzeigen();
+      if (!mehrereFragen) altePdfAnbieten();
       const fassung = verschiedene > 1 ? null : fassungAusAbzeichen($('.que'));
       const qidSeite = new URLSearchParams(location.search).get('qid');
       if (fassung && fassung.gesamt > fassung.ist && qidSeite) {

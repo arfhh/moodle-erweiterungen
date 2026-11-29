@@ -46,10 +46,20 @@ export function verteilungSvg(werte, max, opt = {}) {
   const mittel = w.reduce((a, b) => a + b, 0) / n;
   const streuung = Math.sqrt(w.reduce((a, b) => a + (b - mittel) ** 2, 0) / n);
 
-  const W = opt.breite || 400, H = opt.hoehe || 210, L = 30, R = 10, T = 12, B = 40;
+  const W = opt.breite || 400, H = opt.hoehe || 210, L = 30, R = 10, T = opt.mittelPunkt ? 26 : 12, B = 40;
   const bw = (W - L - R) / stufen.length;
-  // Hoehe auch fuer die Spitze der Gauss-Kurve, sonst wird sie oben abgeschnitten.
-  const spitze = streuung > 0 ? n * schritt / (streuung * Math.sqrt(2 * Math.PI)) : 0;
+  // Kurve: 'gauss' (Standard, Glocke aus Mittelwert und Streuung) oder seit 1.8.0
+  // 'dichte' (Kerndichte mit Gauss-Kern, Bandbreite nach Silverman, Arne 29.11.2026):
+  // folgt den echten Werten, ohne Loecher bei leeren Balken. Beide auf Balkenhoehe skaliert.
+  const sdStich = n > 1 ? Math.sqrt(w.reduce((a, b) => a + (b - mittel) ** 2, 0) / (n - 1)) : 0;
+  const band = sdStich > 0 ? 1.06 * sdStich * Math.pow(n, -0.2) : schritt;
+  const kurveBei = opt.kurve === 'dichte'
+    ? (v) => w.reduce((s, xi) => s + Math.exp(-0.5 * ((v - xi) / band) ** 2), 0) * schritt / (band * Math.sqrt(2 * Math.PI))
+    : (v) => (streuung > 0 ? n * schritt / (streuung * Math.sqrt(2 * Math.PI)) * Math.exp(-((v - mittel) ** 2) / (2 * streuung ** 2)) : 0);
+  let spitze = 0;
+  if (opt.kurve === 'dichte' || streuung > 0) {
+    for (let k = 0; k <= 120; k++) spitze = Math.max(spitze, kurveBei(max * k / 120));
+  }
   const hmax = Math.max(2, ...anz, Math.ceil(spitze));
   // Gespiegelt: Stufe 0 ganz rechts, Hoechstpunktzahl ganz links.
   const x = (i) => L + bw * (stufen.length - 1 - i) + bw / 2;
@@ -73,17 +83,23 @@ export function verteilungSvg(werte, max, opt = {}) {
       s += `<text x="${x(i)}" y="${H - B + 14}" text-anchor="middle" fill="#334155">${zahlText(st)}</text>`;
     }
   });
-  if (streuung > 0) {
+  const px = (v) => L + bw * ((stufen[stufen.length - 1] - v) / schritt) + bw / 2;
+  if (opt.kurve === 'dichte' || streuung > 0) {
     let d = '';
     for (let k = 0; k <= 120; k++) {
       const v = -schritt / 2 + (max + schritt) * k / 120;
-      const g = n * schritt / (streuung * Math.sqrt(2 * Math.PI)) * Math.exp(-((v - mittel) ** 2) / (2 * streuung ** 2));
-      const px = L + bw * ((stufen[stufen.length - 1] - v) / schritt) + bw / 2;
-      d += (k ? 'L' : 'M') + px.toFixed(1) + ',' + y(g).toFixed(1);
+      d += (k ? 'L' : 'M') + px(v).toFixed(1) + ',' + y(kurveBei(v)).toFixed(1);
     }
     s += `<path d="${d}" fill="none" stroke="#1e293b" stroke-width="1.6"/>`;
   }
   s += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#94a3b8"/>`;
+  // Durchschnitt als gelber Punkt auf der Kurve, darunter gestrichelt bis zur Achse.
+  if (opt.mittelPunkt) {
+    const mx = px(mittel).toFixed(1), my = y(kurveBei(mittel)).toFixed(1);
+    s += `<line x1="${mx}" x2="${mx}" y1="${y(0)}" y2="${my}" stroke="#b45309" stroke-dasharray="3 3"/>`
+      + `<circle cx="${mx}" cy="${my}" r="5.5" fill="#eab308" stroke="#fff" stroke-width="2"><title>Durchschnitt ${komma(mittel)}</title></circle>`
+      + `<text x="${mx}" y="${(Number(my) - 10).toFixed(1)}" text-anchor="middle" fill="#1e293b" font-weight="600">Ø ${komma(mittel)}</text>`;
+  }
   const einheit = opt.einheit || 'Punkte', wort = opt.wort || 'Versuche';
   s += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" fill="#64748b">${einheit} (max ${zahlText(max)}) · `
     + `Ø ${komma(mittel)} · Streuung ${komma(streuung)} · ${n} ${wort}</text></svg>`;
