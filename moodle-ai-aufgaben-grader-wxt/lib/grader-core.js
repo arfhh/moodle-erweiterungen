@@ -7,6 +7,7 @@
 // Sonst ist die Datei zeilengleich mit der bewaehrten Fassung.
 import { browser } from 'wxt/browser';
 import { merken, aufraeumen, allesLoeschen } from './ablauf.js';
+import { abschlussSumme, abschlussNote } from './abschluss-note.js';
 
 /*
  * Moodle AI Aufgaben-Grader — content.js
@@ -425,15 +426,8 @@ export function starteGrader() {
       });
     });
     if (daten.abschluss) {
-      const maxP = Object.values(punkteJeBlatt).reduce((a, x) => a + x, 0);
-      if (maxP > 0) {
-        const erreicht = daten.blaetter.reduce((a, b) => {
-          const pk = punkteJeBlatt[b.name];
-          const fak = faktoren[b.f] != null ? faktoren[b.f] : 1;
-          return pk != null && b.v > 0 ? a + pk * b.v * fak / 100 : a;
-        }, 0);
-        aus.push(`<p><strong>Summe: ${zahl(erreicht)} von ${zahl(maxP)} Punkten</strong></p>`);
-      }
+      const s = abschlussSumme(daten.blaetter, faktoren, punkteJeBlatt);
+      if (s) aus.push(`<p><strong>Summe: ${zahl(s.erreicht)} von ${zahl(s.maxP)} Punkten</strong></p>`);
     }
     frei_dazu(aus, daten.frei);
     return aus.join('\n');
@@ -2144,15 +2138,15 @@ export function starteGrader() {
     z.push('Ablauf:');
     let n = 1;
     z.push(`${n++}. "${lauf.ordner}/_lauf.json" lesen — Aufgabe, Lauf-Art, Kürzel-IDs und je Datei ein Feld "status" (neu, geaendert, unveraendert).`);
-    z.push(`${n++}. Das laufende Archiv dieses Themas liegt in Output/${lauf.ordner}/ mit "_status.json" (je Kürzel-ID und Arbeitsblatt: Stufe, Datum, letztes Feedback). Der Import-Ordner enthält nur, was seit dem letzten Lauf dazugekommen oder geändert ist.`);
-    z.push(`${n++}. Nur die Dateien aus dem Import-Ordner ansehen. Für alles andere das Feedback aus "_status.json" übernehmen und beim Zusammensetzen nach Aktualität kürzen.`);
+    z.push(`${n++}. Das laufende Archiv dieses Themas liegt in Output/${lauf.ordner}/, das Gedächtnis dazu in Output/${lauf.ordner}/_Sicherungen/_status.json (je Kürzel-ID und Arbeitsblatt: Stufe, Datum, letztes Feedback). Der Import-Ordner enthält nur, was seit dem letzten Lauf dazugekommen oder geändert ist.`);
+    z.push(`${n++}. Nur die Dateien aus dem Import-Ordner ansehen. Für alles andere das Feedback aus "_Sicherungen/_status.json" übernehmen und beim Zusammensetzen nach Aktualität kürzen.`);
     if (lauf.duplikatpruefung) {
       z.push(`${n++}. Duplikatprüfung: die neuen Abgaben gegen das gesamte Archiv im Output-Ordner prüfen, nicht nur untereinander. Eindeutige Fälle melden, Graubereich beurteilen statt automatisch werten.`);
     }
     if (lauf.loesungen) {
       z.push(`${n++}. Falls eine passende Lösung oder ein Erwartungshorizont vorliegt, diese als Maßstab nehmen; sonst allein die Aufgabenstellung in der Abgabe zugrunde legen.`);
     }
-    z.push(`${n++}. Je Kürzel-ID Feedback schreiben${lauf.laufart === 'abschluss' ? ' und Note vergeben' : ' (kein Notenfeld füllen)'} — anonym, keine Vergleiche zwischen Abgaben im Feedbacktext.`);
+    z.push(`${n++}. Je Kürzel-ID Feedback schreiben${lauf.laufart === 'abschluss' ? ' (Note-Spalte leer lassen — die Erweiterung trägt die Punktsumme als Note ein)' : ' (kein Notenfeld füllen)'} — anonym, keine Vergleiche zwischen Abgaben im Feedbacktext.`);
     z.push(`${n++}. "${lauf.ordner}/${lauf.csv}" ausfüllen: Spalten Kuerzel-ID;Note;Feedback unverändert, semikolongetrennt. Zeilenumbrüche im Feedbackfeld sind erlaubt, das Feld dann in Anführungszeichen setzen; keine geraden doppelten Anführungszeichen im Text selbst.`);
     // Rohwerte statt fertigem HTML: nur so kann der Regler spaeter noch
     // wirken, ohne dass die KI alles neu liest (Arne, 17.09.2026).
@@ -2165,12 +2159,12 @@ export function starteGrader() {
     z.push('     2 = viele Fehler, etwa ein Viertel bis die Hälfte falsch');
     z.push('     3 = überwiegend falsch, mehr als die Hälfte falsch');
     z.push('   Ein einzelner Fehler ist auch dann Stufe 1, wenn er inhaltlich grob ist — sprich ihn im Text an. Bei Blättern mit wenigen, ungleich schweren Teilaufgaben nach dem Gewicht der falschen Teile schätzen.');
-    z.push(`   Datum: der Tag, an dem das Blatt abgegeben wurde — heute ist ${lauf.datum}, ältere Blätter behalten ihr altes Datum aus "_status.json".`);
+    z.push(`   Datum: der Tag, an dem das Blatt abgegeben wurde — heute ist ${lauf.datum}, ältere Blätter behalten ihr altes Datum aus "_Sicherungen/_status.json".`);
     z.push('   Text: ein bis drei Sätze, ohne Prozentangabe und ohne Punktzahl — die rechnet die Erweiterung selbst aus.');
     z.push(`${n++}. Erste Zeile des Feedbackfelds ist immer @${lauf.datum} (das Datum dieses Durchgangs). Ein Hinweis auf den Arbeitsstand kommt als eigene Zeile mit Ausrufezeichen davor: !Kopfzeile|Fließtext — er wird rot und ganz oben ausgegeben.`);
     if (lauf.laufart === 'abschluss') z.push('   Abschluss: Direkt unter @' + lauf.datum + ' eine eigene Zeile #abschluss. Die Erweiterung sortiert dann aufsteigend und hängt die Punktsumme an.');
     z.push('   In den Rohwertzeilen darf kein Semikolon und kein gerades doppeltes Anführungszeichen stehen.');
-    z.push(`${n++}. Die gesichteten Dateien aus dem Import- in den Output-Ordner übernehmen (gleicher Kürzel-Unterordner, geänderte Fassung ersetzt die alte), "_status.json" fortschreiben und den Import-Ordner leeren. Das Archiv im Output-Ordner enthält danach wieder ALLE Abgaben dieses Themas.`);
+    z.push(`${n++}. Die gesichteten Dateien aus dem Import- in den Output-Ordner übernehmen (gleicher Kürzel-Unterordner, geänderte Fassung ersetzt die alte), "_Sicherungen/_status.json" fortschreiben und den Import-Ordner leeren. Das Archiv im Output-Ordner enthält danach wieder ALLE Abgaben dieses Themas.`);
     z.push(`${n++}. Ausgefüllte CSV zurückgeben — sie wird über den Reiter „3 · Eintragen" wieder in Moodle eingetragen.`);
     z.push('');
     if (lauf.laufart === 'abschluss') {
@@ -2180,7 +2174,9 @@ export function starteGrader() {
     if (lauf.massstab) {
       z.push(`Gewichtung: "${lauf.ordner}/massstab.json" liegt bei. Jede Aufgabe hat dort ein relatives Gewicht; ihr Anteil in Prozent ist Gewicht geteilt durch die Summe aller Gewichte. Steht in der Notiz das Wort "Wahlaufgabe", ist es eine — das gehört in die Kopfzeile des Feedbacks.`);
     } else {
-      z.push('Gewichtung: Es liegt kein Maßstab bei. Also Prozentwerte je Aufgabe vergeben, aber KEINE Gesamtnote — dafür fehlt die Gewichtung.');
+      z.push(lauf.laufart === 'abschluss'
+        ? 'Gewichtung: In der Erweiterung ist kein Maßstab gespeichert. Rohwerte wie beschrieben schreiben, Note-Spalte leer lassen. Liegt im Archiv eine massstab.json, der Lehrkraft sagen, dass sie sie vor dem Eintragen unter „1 · Gewichtung" laden muss — sonst trägt die Erweiterung keine Noten ein.'
+        : 'Gewichtung: Es liegt kein Maßstab bei. Also Prozentwerte je Aufgabe vergeben, aber KEINE Gesamtnote — dafür fehlt die Gewichtung.');
     }
     z.push('');
     z.push(lauf.skill
@@ -2267,7 +2263,8 @@ export function starteGrader() {
       });
     }
 
-    let getroffen = 0, noten = 0, kommentare = 0, gebaut = 0;
+    let getroffen = 0, noten = 0, kommentare = 0, gebaut = 0, notenAuto = 0;
+    const ohneNote = [];
     const unbekannt = [], nichtAufSeite = [];
 
     for (let i = 1; i < zeilen.length; i++) {
@@ -2281,7 +2278,7 @@ export function starteGrader() {
       const kommentarFeld = document.querySelector(`textarea[name="quickgrade_comments_${userid}"]`);
       if (!notenFeld && !kommentarFeld) { nichtAufSeite.push(kuerzel); continue; }
 
-      const note = iNote >= 0 ? (z[iNote] || '').trim() : '';
+      let note = iNote >= 0 ? (z[iNote] || '').trim() : '';
       let feedback = iFeedback >= 0 ? (z[iFeedback] || '').trim() : '';
       // Rohwerte erkennen und selbst rendern. Findet sich keine einzige
       // strukturierte Zeile, bleibt der Text unveraendert stehen — aeltere
@@ -2291,6 +2288,15 @@ export function starteGrader() {
         if (roh.blaetter.length || roh.stand) {
           feedback = feedbackBauen(roh, faktoren, punkteJeBlatt);
           gebaut += 1;
+        }
+        // Abschluss: leere Note-Spalte -> die Summe aus dem Feedback wird die
+        // Note, damit Feedback und Bewertungsfeld nie auseinanderlaufen. Ohne
+        // Massstab keine Note (auch keine 0), sondern eine Fehlermeldung
+        // (Arne, 29.11.2026).
+        if (roh.abschluss) {
+          const n = abschlussNote(note, true, abschlussSumme(roh.blaetter, faktoren, punkteJeBlatt));
+          if (n.automatisch) { note = n.note; notenAuto += 1; }
+          if (n.fehlt) ohneNote.push(kuerzel);
         }
       }
       // Hinweis anhängen — aber nur einmal, falls die CSV ihn schon enthält.
@@ -2324,6 +2330,10 @@ export function starteGrader() {
       logZeile(body, `Nicht auf dieser Seite sichtbar (Seitengröße?): ${nichtAufSeite.join(', ')} — Seite mit "Alle" anzeigen und erneut eintragen.`, 'fehler');
     }
     if (!getroffen) { logZeile(body, 'Keine einzige Zeile konnte zugeordnet werden.', 'fehler'); return; }
+    if (ohneNote.length) {
+      logZeile(body, `Kein Maßstab geladen – Noten nicht eingetragen (${ohneNote.length} Person(en)). Erst unter „1 · Gewichtung" die massstab.json laden und dann erneut eintragen.`, 'fehler');
+    }
+    if (notenAuto) logZeile(body, `${notenAuto} Note(n) aus der Punktsumme des Abschlussfeedbacks eingetragen.`, 'ok');
     if (gebaut) {
       logZeile(body, `${gebaut} Feedback(s) aus Rohwerten gebaut — Strenge: ${(STRENGE[einst.strenge] || STRENGE.normal).text}.`, 'ok');
       if (!mass) logZeile(body, 'Keine Gewichtung gespeichert (Reiter „1 · Gewichtung") — im Feedback stehen Prozentwerte statt Punkten.', 'fehler');

@@ -4,7 +4,7 @@
 
 **Lädt Datei-Abgaben aus dem Aufgaben-Modul anonymisiert herunter, erzeugt den Auftrags-Prompt für die KI-Bewertung und trägt Note + Feedback automatisch zurück.**
 
-Version 1.13.0 · Lizenz: Code: MIT · Handbuch und Doku: CC BY-SA 4.0
+Version 1.14.0 · Lizenz: Code: MIT · Handbuch und Doku: CC BY-SA 4.0
 
 > Anders als die übrigen Erweiterungen dieser Familie (Freitext Grader und Reviewer — beide für
 > Testfragen) bewertet der Aufgaben-Grader **Datei-Abgaben** im Aufgaben-Modul (`mod/assign`):
@@ -145,6 +145,8 @@ Downloads am selben Tag „ (1)" an.
 ---
 
 ## Änderungen
+
+**1.14.0 (29.11.2026)** — Abschlussfeedback: Ist die Spalte „Note“ in der `bewertung.csv` leer, trägt die Erweiterung die Punktsumme aus dem Feedback selbst als Note ein. So stimmen Note und „Summe: … von 100 Punkten“ immer überein. Ohne gespeicherte Gewichtung („1 · Gewichtung“) wird keine Note eingetragen, auch keine 0, sondern ein Fehler gemeldet. Eine Note in der CSV hat weiter Vorrang. Der Auftrags-Prompt nennt jetzt den richtigen Ort der `_status.json` (`_Sicherungen/`) und sagt der KI beim Abschluss, die Note-Spalte leer zu lassen.
 
 **1.13.0 (08.11.2026)** — Neuer Speicherort: Unter ⚙ lässt sich ein Import-Ordner wählen (Chrome/Edge). Die Abgaben werden dann direkt entpackt dort abgelegt (Ordner „Kurs - Aufgabe" mit Kürzel-Ordnern, `bewertung.csv`, `_lauf.json`), ohne ZIP-Download. Vorhandene gleichnamige Dateien werden überschrieben, nichts gelöscht. Firefox bleibt beim ZIP. Der Ordner-Zugriff liegt nur lokal im Browser; Datenschutz unverändert.
 
