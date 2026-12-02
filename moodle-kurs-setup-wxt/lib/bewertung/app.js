@@ -3,7 +3,7 @@ import { t } from './texte.js';
 import { NAME, GEMEINSAM_CSS, baueKnopf, baueKopf } from '../gemeinsam/kopf.js';
 import { leseBaum } from './baum.js';
 import { wendeAn } from './anwenden.js';
-import { prozente, baueZustand, kopie, bewegeItem, bewegeKat, sortiereKat, neueKat, loescheNeueKat, vorschlagNachNummer, unterschiede, vorlageAusZustand, wendeVorlageAn } from './editor.js';
+import { prozente, baueZustand, kopie, bewegeItem, bewegeKat, sortiereKat, neueKat, loescheKat, vorschlagNachNummer, unterschiede, vorlageAusZustand, wendeVorlageAn } from './editor.js';
 
 const CSS = `
 :host{all:initial}*{box-sizing:border-box;font-family:system-ui,sans-serif}
@@ -103,7 +103,7 @@ export async function starteBewertungsVorlage() {
       h('span', { class: 'grau' }, String(c.items.length)), gewicht(c),
       h('button', { class: 'klein', textContent: '↓ 1→9', title: t('sortAuf'), onclick: () => { sortiereKat(c, false); zeichne(); } }),
       h('button', { class: 'klein', textContent: '↑ 9→1', title: t('sortAb'), onclick: () => { sortiereKat(c, true); zeichne(); } }),
-      c.neu ? h('button', { class: 'klein', textContent: '✕', title: t('loeschen'), onclick: () => { loescheNeueKat(z, c.id); zeichne(); } }) : null);
+      h('button', { class: 'klein', textContent: '✕', title: c.neu ? t('loeschen') : t('loeschenKat'), onclick: () => { if (!c.neu && c.items.length && !confirm(t('loeschenFrage', c.name, c.items.length))) return; loescheKat(z, c.id); zeichne(); } }));
     return h('div', {}, kopf, offen ? h('div', { class: 'items', ondragover: erlaube, ondrop: (e) => ablegen(e, { kat: c }) }, ...c.items.map((i) => itemZeile(i, c))) : null);
   }
   function zeichne() {

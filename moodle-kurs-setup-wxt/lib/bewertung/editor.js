@@ -62,6 +62,8 @@ export function bewegeKat(z, id, vorId = null) {
   if (j >= 0) z.kats.splice(j, 0, c); else z.kats.push(c);
 }
 export function neueKat(z, name) { const c = { id: 'neu' + (++zaehler), name, neu: true, aggregation: 13, ueberschrieben: false, gewicht: null, items: [] }; z.kats.push(c); return c; }
+// Kategorie entfernen (neue oder vorhandene): ihre Aktivitäten wandern auf die oberste Ebene (so macht es Moodle beim Löschen).
+export function loescheKat(z, id) { const i = z.kats.findIndex((c) => c.id === id); if (i < 0) return; z.oben.push(...z.kats[i].items); z.kats.splice(i, 1); }
 export function loescheNeueKat(z, id) { const i = z.kats.findIndex((c) => c.id === id && c.neu); if (i < 0) return; z.oben.push(...z.kats[i].items); z.kats.splice(i, 1); }
 
 const teile = (s) => String(s || '').split('.').map(Number);
@@ -114,7 +116,9 @@ export function unterschiede(orig, jetzt) {
     if (o.name !== c.name) l.push({ art: 'Kategorie umbenennen', text: `${o.name} → ${c.name}` });
     if (gew(o) !== gew(c)) l.push({ art: 'Gewicht Kategorie', text: `${c.name}: ${fmt(gew(o))} → ${fmt(gew(c))}` });
   });
-  const reihe = (z) => z.kats.filter((c) => !c.neu).map((c) => c.id).join();
+  const bleibt = new Set(jetzt.kats.map((c) => c.id));
+  orig.kats.filter((c) => !bleibt.has(c.id)).forEach((c) => l.push({ art: 'Kategorie löschen', text: `${c.name} (Aktivitäten wandern auf die oberste Ebene, falls noch welche darin sind)` }));
+  const reihe = (z) => z.kats.filter((c) => !c.neu && (z !== orig || bleibt.has(c.id))).map((c) => c.id).join();
   const nurAlt = (z) => ({ ...z, kats: z.kats.filter((c) => !c.neu) });
   if (reihe(orig) !== reihe(nurAlt(jetzt))) l.push({ art: 'Reihenfolge Kategorien', text: jetzt.kats.map((c) => c.name).join('  |  ') });
   const ort = (z) => { const m = new Map(); z.oben.forEach((i) => m.set(i.id, 'oben')); z.kats.forEach((c) => c.items.forEach((i) => m.set(i.id, c.id))); return m; };

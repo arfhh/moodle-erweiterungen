@@ -48,6 +48,21 @@ export async function wendeAn(kursId, z, melde) {
   }
   ziel.kats.forEach((c) => { if (idNeu.has(c.id)) { c.id = idNeu.get(c.id); c.neu = false; } });
 
+  // 1b. Kategorien löschen, die im Arbeitszustand fehlen (Moodle verschiebt ihre Aktivitäten auf die übergeordnete Ebene;
+  //     wohin sie sollen, regelt Schritt 2)
+  const bleiben = new Set(ziel.kats.map((c) => c.id));
+  const weg = ist0.kats.filter((c) => !bleiben.has(c.id));
+  if (weg.length) {
+    const sd = await holeBaum(kursId);
+    for (const c of weg) {
+      const a = sd.doc.getElementById('grade-item-' + c.id)?.querySelector('a[data-modal-destination]');
+      if (!a) throw new Error('Löschen-Link nicht gefunden: ' + c.name);
+      melde(`Lösche Kategorie: ${c.name}`);
+      const r = await fetch(new URL(a.dataset.modalDestination, location.href).href, { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('Löschen fehlgeschlagen: ' + c.name); aktionen++; await warte(150);
+    }
+  }
+
   // 2. Verschieben und Reihenfolge (Moodle-Aufruf action=move)
   const s1 = await holeBaum(kursId); const ist1 = baueZustand(s1.baum); const wurzel = s1.baum.wurzel.zeilenId;
   const sim = { kats: ist1.kats.map((c) => c.id), items: new Map(ist1.kats.map((c) => [c.id, c.items.map((i) => i.id)])), oben: ist1.oben.map((i) => i.id) };
