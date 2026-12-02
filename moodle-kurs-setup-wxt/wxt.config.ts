@@ -10,7 +10,7 @@ export default defineConfig({
   manifestVersion: 3,
   manifest: {
     name: 'Moodle Kurs-Setup',
-    version: '0.5.0',
+    version: '0.5.1',
     description:
       'Richtet Moodle-Kurse nach einem Master ein: H5P/Dateien in Aktivitäten ersetzen, Notenbuch-Setup (Kategorien, Reihenfolge, Gewichte) und Notenstufen füllen – jeweils mit Vorschau und Bestätigung.',
     permissions: ['storage'],

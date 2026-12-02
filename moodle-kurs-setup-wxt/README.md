@@ -2,7 +2,7 @@
 
 **Richtet Moodle-Kurse nach einem Master ein – statt jede Aktivität, jede Kategorie und jede Notenstufe in jedem Kurs von Hand zu pflegen.**
 
-Version 0.5.0 (Testfassung, nur Chrome getestet) · Chrome, Firefox, Edge aus einer Codebasis · Lizenz: Code: MIT · Doku: CC BY-SA 4.0
+Version 0.5.1 (Testfassung, nur Chrome getestet) · Chrome, Firefox, Edge aus einer Codebasis · Lizenz: Code: MIT · Doku: CC BY-SA 4.0
 
 Eine Erweiterung, drei Module. Jedes Modul erscheint nur auf seiner Moodle-Seite als Symbol unten rechts und
 ändert **nichts ohne Vorschau und Bestätigung**.

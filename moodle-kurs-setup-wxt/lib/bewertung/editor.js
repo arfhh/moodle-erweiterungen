@@ -69,24 +69,24 @@ function natVergleich(a, b) { const x = teile(schluessel(a.name)), y = teile(sch
 const katNummer = (c) => schluessel(c.name);
 
 // "Vorschlag": jede Aktivität in die Kategorie, deren Nummer am längsten zur Nummer der Aktivität passt.
-// Wörter aus dem Namen einer Kategorie OHNE Nummer ("Test oder Klausur" → test, klausur). Dienen als Stichwörter:
+// Wörter aus dem Namen einer Kategorie OHNE Nummer ("Klausuren & Tests" → test, klausur). Dienen als Stichwörter:
 // ein Item, dessen Name ein Wort enthält, das auf ein Stichwort endet ("Kurztest", "Test", "Klausur"), gehört dorthin.
 const FUELL = new Set(['oder', 'und', 'der', 'die', 'das', 'mit', 'für', 'von', 'alle', 'sonstige', 'sonstiges', 'gesamt']);
 const stichwoerter = (c) => (katNummer(c) ? [] : (c.name || '').toLowerCase().split(/[^a-zäöüß]+/).filter((w) => w.length >= 4 && !FUELL.has(w)));
 const trifft = (name, wl) => { const toks = (name || '').toLowerCase().split(/[^a-zäöüß]+/); return wl.some((w) => toks.some((t) => t.endsWith(w))); };
 const TESTWOERTER = ['test', 'klausur'];
 
-// Vorschlag: 1. Kategorien ohne Nummer nach Stichwörtern im Namen (Test/Klausur → "Test oder Klausur", wird bei Bedarf neu angelegt),
+// Vorschlag: 1. Kategorien ohne Nummer nach Stichwörtern im Namen (Test/Klausur → "Klausuren & Tests", wird bei Bedarf neu angelegt),
 // 2. sonst nach Nummer (längste passende Kategorie-Nummer gewinnt).
 export function vorschlagNachNummer(z) {
   const nummern = z.kats.filter(katNummer).map((c) => ({ c, n: katNummer(c) }));
   const alle = [...z.oben.map((i) => ({ i, von: null })), ...z.kats.flatMap((c) => c.items.map((i) => ({ i, von: c })))];
   const geaendert = new Set(); let n = 0;
-  let testKat = z.kats.find((c) => !katNummer(c) && trifft('test klausur', stichwoerter(c))) || null;
+  let testKat = z.kats.find((c) => !katNummer(c) && /test|klausur/i.test(c.name)) || null;
   for (const { i, von } of alle) {
     let ziel = null;
     if (trifft(i.name, TESTWOERTER)) {
-      if (!testKat) { testKat = neueKat(z, 'Test oder Klausur'); }
+      if (!testKat) { testKat = neueKat(z, 'Klausuren & Tests'); }
       ziel = testKat;
     } else {
       const anderes = z.kats.find((c) => c !== testKat && stichwoerter(c).length && trifft(i.name, stichwoerter(c)));
