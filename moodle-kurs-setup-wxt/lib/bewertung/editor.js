@@ -76,27 +76,39 @@ const katNummer = (c) => schluessel(c.name);
 const FUELL = new Set(['oder', 'und', 'der', 'die', 'das', 'mit', 'für', 'von', 'alle', 'sonstige', 'sonstiges', 'gesamt']);
 const stichwoerter = (c) => (katNummer(c) ? [] : (c.name || '').toLowerCase().split(/[^a-zäöüß]+/).filter((w) => w.length >= 4 && !FUELL.has(w)));
 const trifft = (name, wl) => { const toks = (name || '').toLowerCase().split(/[^a-zäöüß]+/); return wl.some((w) => toks.some((t) => t.endsWith(w))); };
-const TESTWOERTER = ['test', 'klausur'];
+// Leistungsnachweise erkennen: "gross" = Klausur/Klassenarbeit/Arbeit (zählt stärker), "test" = Test/Kurztest.
+const woerter = (name) => (name || '').toLowerCase().split(/[^a-zäöüß]+/).filter(Boolean);
+const art = (name) => {
+  const w = woerter(name);
+  if (w.some((t) => /(klausur|klausuren|klassenarbeit|klassenarbeiten)$/.test(t) || t === 'arbeit' || t === 'arbeiten')) return 'gross';
+  if (w.some((t) => /tests?$/.test(t))) return 'test';
+  return null;
+};
 
-// Vorschlag: 1. Kategorien ohne Nummer nach Stichwörtern im Namen (Test/Klausur → "Klausuren & Tests", wird bei Bedarf neu angelegt),
-// 2. sonst nach Nummer (längste passende Kategorie-Nummer gewinnt).
+// Vorschlag: 1. Tests, Klausuren und Arbeiten in eigene Kategorien ("Tests"; "Klausuren", "Arbeiten" oder "Klausuren oder Arbeiten" –
+//    je nachdem, was in den Namen steht; eine vorhandene passende Kategorie ohne Nummer wird wiederverwendet, sonst neu angelegt),
+// 2. Kategorien ohne Nummer nach Stichwörtern im Namen, 3. nach Nummer (längste passende Kategorie-Nummer gewinnt).
 export function vorschlagNachNummer(z) {
   const nummern = z.kats.filter(katNummer).map((c) => ({ c, n: katNummer(c) }));
   const alle = [...z.oben.map((i) => ({ i, von: null })), ...z.kats.flatMap((c) => c.items.map((i) => ({ i, von: c })))];
   const geaendert = new Set(); let n = 0;
-  let testKat = z.kats.find((c) => !katNummer(c) && /test|klausur/i.test(c.name)) || null;
+  const vorhanden = (re) => z.kats.find((c) => !katNummer(c) && re.test(c.name)) || null;
+  const gross = alle.filter(({ i }) => art(i.name) === 'gross');
+  const hatK = gross.some(({ i }) => /klausur/i.test(i.name)); const hatA = gross.some(({ i }) => !/klausur/i.test(i.name));
+  const grossName = hatK && hatA ? 'Klausuren oder Arbeiten' : hatK ? 'Klausuren' : 'Arbeiten';
+  // Tests und Klausuren/Arbeiten getrennt halten (Klausuren zählen stärker): eine gemischte Kategorie wie "Klausuren & Tests" wird nicht wiederverwendet.
+  let testKat = vorhanden(/^(?!.*(klausur|arbeit)).*test/i); let grossKat = vorhanden(/^(?!.*test).*(klausur|arbeit)/i);
   for (const { i, von } of alle) {
-    let ziel = null;
-    if (trifft(i.name, TESTWOERTER)) {
-      if (!testKat) { testKat = neueKat(z, 'Klausuren & Tests'); }
-      ziel = testKat;
-    } else {
-      const anderes = z.kats.find((c) => c !== testKat && stichwoerter(c).length && trifft(i.name, stichwoerter(c)));
+    let ziel = null; const a = art(i.name);
+    if (a === 'test') ziel = testKat || (testKat = neueKat(z, 'Tests'));
+    else if (a === 'gross') ziel = grossKat || (grossKat = neueKat(z, grossName));
+    else {
+      const anderes = z.kats.find((c) => c !== testKat && c !== grossKat && stichwoerter(c).length && trifft(i.name, stichwoerter(c)));
       if (anderes) ziel = anderes;
     }
     if (!ziel) {
       const sk = schluessel(i.name); if (!sk) continue;
-      const m = nummern.filter(({ n: nn }) => sk === nn || sk.startsWith(nn + '.')).sort((a, b) => b.n.length - a.n.length)[0];
+      const m = nummern.filter(({ n: nn }) => sk === nn || sk.startsWith(nn + '.')).sort((x, y) => y.n.length - x.n.length)[0];
       ziel = m ? m.c : null;
     }
     if (!ziel || ziel === von) continue;
