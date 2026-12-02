@@ -1,7 +1,7 @@
 {
   "name": "moodle-kurs-setup",
   "private": true,
-  "version": "0.5.3",
+  "version": "0.5.4",
   "type": "module",
   "scripts": {
     "dev": "wxt -b chrom",

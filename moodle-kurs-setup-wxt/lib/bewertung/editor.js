@@ -162,11 +162,15 @@ export function vorlageAusZustand(z, quelle = {}) {
   };
 }
 
+const stamm = (name) => (name || '').toLowerCase().split(/[^a-zäöüß]+/).filter((w) => w.length >= 4 && !FUELL.has(w)).map((w) => w.slice(0, 4));
+
 // Vorlage auf den Arbeitszustand anwenden (nur virtuell): fehlende Kategorien anlegen, Aktivitäten einsortieren, Ausnahmen setzen.
 export function wendeVorlageAn(z, v) {
   const katFuer = new Map();
   v.kategorien.forEach((vk) => {
     let c = z.kats.find((k) => (vk.nummer && katNummer(k) === vk.nummer) || k.name === vk.name);
+    // Kategorien ohne Nummer: gleiches Stichwort genügt ("Klausuren & Tests" im Master ↔ "Tests" im Kurs), damit keine Doppelten entstehen
+    if (!c && !vk.nummer) { const st = stamm(vk.name); c = z.kats.find((k) => !katNummer(k) && !k.neu && stamm(k.name).some((x) => st.includes(x))); }
     if (!c) { c = neueKat(z, vk.name); c.aggregation = vk.aggregation ?? 13; }
     katFuer.set(vk.name, c);
     if (vk.ausnahme !== null && vk.ausnahme !== undefined) { c.ueberschrieben = true; c.gewicht = vk.ausnahme; }
@@ -189,6 +193,7 @@ export function wendeVorlageAn(z, v) {
   // Reihenfolge der Aktivitäten wie in der Vorlage (nicht zugeordnete dahinter)
   z.kats.forEach((c) => { c.items = c.items.map((x, i) => ({ x, i })).sort((a, b) => (platz.get(a.x.id) ?? 1e9) - (platz.get(b.x.id) ?? 1e9) || a.i - b.i).map((o) => o.x); });
   // Reihenfolge der Kategorien wie in der Vorlage, nicht vorgesehene dahinter
-  const reihe = v.kategorien.map((vk) => katFuer.get(vk.name)); z.kats = [...reihe, ...z.kats.filter((c) => !reihe.includes(c))];
+  // jede Kategorie nur einmal, auch wenn die Vorlage denselben Namen mehrfach hat
+  const reihe = [...new Set(v.kategorien.map((vk) => katFuer.get(vk.name)))]; z.kats = [...reihe, ...z.kats.filter((c) => !reihe.includes(c))];
   return n;
 }
