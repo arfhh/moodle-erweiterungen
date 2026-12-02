@@ -1,7 +1,7 @@
 # Moodle-Erweiterungen für Chrome, Firefox und Edge
 
 Kleine Browser-Erweiterungen, die wiederkehrende Handarbeit in Moodle abnehmen —
-Bewerten, Nachbewerten, Fragensammlung pflegen, Notenstufen eintragen, Namen verbergen, Personen in Kurse einschreiben. Alle sind
+Bewerten, Nachbewerten, Fragensammlung pflegen, Kurse einrichten (Dateien, Notenbuch, Notenstufen), Namen verbergen, Personen in Kurse einschreiben. Alle sind
 mit **WXT** aus **einer** Codebasis für Chrome, Firefox und Edge gebaut.
 
 > **Moodle AI Freitext Grader** hat die früheren Erweiterungen **Moodle AI Coach**
@@ -68,14 +68,14 @@ werden".
 | Erweiterung | Version | Download | Wofür |
 |---|---|---|---|
 | **Moodle AI Freitext Grader** · [Quelltext](moodle-ai-freitext-grader-wxt/) | 1.8.1 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-ai-freitext-grader.zip)** | **Alle Freitextaufgaben** – Kurztests mit Zufallsfragen und Klausuren mit Teilaufgaben: Erwartungshorizont beim Anlegen der Frage, Layout für Aufgabe und Antwortfeld, Bewertungs-Prompts, Punkte rechnen, Feedback eintragen. **Ersetzt Coach und Grader.** |
-| **Moodle AI Reviewer** · [Quelltext](moodle-ai-reviewer-wxt/) | 2.5.0 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-ai-reviewer.zip)** | **Nachbewerten**: findet frei eingetippte Antworten (Cloze-Lücken, Kurzantwort, Numerisch), die Moodle nicht erkannt hat, und trägt Punkte und Feedback nach |
-| **Moodle AI Aufgaben-Grader** · [Quelltext](moodle-ai-aufgaben-grader-wxt/) | 1.12.0 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-ai-aufgaben-grader.zip)** | **Datei-Abgaben** im Aufgabenmodul: lädt die Abgaben anonymisiert als ZIP, erkennt was seit dem letzten Mal neu oder geändert ist, und trägt Feedback und Punkte über Moodles Schnellbewertung zurück |
+| **Moodle AI Reviewer** · [Quelltext](moodle-ai-reviewer-wxt/) | 2.5.5 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-ai-reviewer.zip)** | **Nachbewerten**: findet frei eingetippte Antworten (Cloze-Lücken, Kurzantwort, Numerisch), die Moodle nicht erkannt hat, und trägt Punkte und Feedback nach |
+| **Moodle AI Aufgaben-Grader** · [Quelltext](moodle-ai-aufgaben-grader-wxt/) | 1.14.0 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-ai-aufgaben-grader.zip)** | **Datei-Abgaben** im Aufgabenmodul: lädt die Abgaben anonymisiert als ZIP, erkennt was seit dem letzten Mal neu oder geändert ist, und trägt Feedback und Punkte über Moodles Schnellbewertung zurück |
 | **Moodle Cloze Autofill** · [Quelltext](moodle-cloze-autofill-wxt/) | 2.2.0 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-cloze-autofill.zip)** | **Fragensammlung pflegen**: trägt neue Antwortvarianten in Cloze-Lücken ein, statt Frage für Frage von Hand |
-| **Moodle Notenstufen Autofill** · [Quelltext](notenstufen-extension-wxt/) | 2.9.0 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/notenstufen-autofill.zip)** | **Notenstufen-Tabelle** eines Kurses auf einen Klick ausfüllen — pro Kurs oder für alle Kurse gemeinsam |
-| **Moodle Namen verbergen** · [Quelltext](moodle-namen-verbergen-wxt/) | 1.1.1 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-namen-verbergen.zip)** | **Namen verwischen**: verbirgt Namen, E-Mail-Adressen und Profilbilder per Klick, z. B. für Vorführungen mit Bildschirmfreigabe. Idee: Andreas Schenkel, nach Code und Ideen von Matthias Giger und Florian Dagner |
+| **Moodle Kurs-Setup** · [Quelltext](moodle-kurs-setup-wxt/) | 0.5.0 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-kurs-setup.zip)** | **Kurse nach einem Master einrichten** – drei Module in einer Erweiterung: **Dateien** (H5P und Dateien in vorhandenen Aktivitäten per Ordnerauswahl ersetzen), **Bewertung** (Notenbuch-Setup: Kategorien, Reihenfolge, Ausnahme-Gewichte mit Prozentvorschau, Vorlage aus dem Master) und **Notenstufen** (Tabelle auf einen Klick ausfüllen). Ersetzt *Notenstufen Autofill* |
+| **Moodle Namen verbergen** · [Quelltext](moodle-namen-verbergen-wxt/) | 1.2.0 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-namen-verbergen.zip)** | **Namen verwischen**: verbirgt Namen, E-Mail-Adressen und Profilbilder per Klick, z. B. für Vorführungen mit Bildschirmfreigabe. Idee: Andreas Schenkel, nach Code und Ideen von Matthias Giger und Florian Dagner |
 | **LMS Nutzer** · [Quelltext](lms-nutzer-wxt/) | 1.1.0 | **[⬇ ZIP](https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/lms-nutzer.zip)** | **Personen in einen Kurs einschreiben** (LMS Hamburg): sucht jede Person einer Liste (JSON/CSV) im LMS und füllt den Einschreibe-Dialog aus. Für Admins zusätzlich: fehlende Personen direkt im LMS anlegen. Gespeichert wird nur per eigenem Klick |
 
-**📘 Handbücher (PDF)** mit Bildern, Schritt für Schritt: [Freitext Grader](moodle-ai-freitext-grader-wxt/Handbuch-Moodle-AI-Freitext-Grader.pdf) · [Reviewer](moodle-ai-reviewer-wxt/Handbuch-Moodle-AI-Reviewer.pdf) · [Aufgaben-Grader](moodle-ai-aufgaben-grader-wxt/Handbuch-Moodle-AI-Aufgaben-Grader.pdf) · [Namen verbergen](moodle-namen-verbergen-wxt/Handbuch-Moodle-Namen-verbergen.pdf) · [Notenstufen Autofill](notenstufen-extension-wxt/Handbuch-Moodle-Notenstufen-Autofill.pdf) · [LMS Nutzer](lms-nutzer-wxt/Handbuch-LMS-Nutzer.pdf). Sie liegen auch im jeweiligen Download-ZIP.
+**📘 Handbücher (PDF)** mit Bildern, Schritt für Schritt: [Freitext Grader](moodle-ai-freitext-grader-wxt/Handbuch-Moodle-AI-Freitext-Grader.pdf) · [Reviewer](moodle-ai-reviewer-wxt/Handbuch-Moodle-AI-Reviewer.pdf) · [Aufgaben-Grader](moodle-ai-aufgaben-grader-wxt/Handbuch-Moodle-AI-Aufgaben-Grader.pdf) · [Namen verbergen](moodle-namen-verbergen-wxt/Handbuch-Moodle-Namen-verbergen.pdf) · [LMS Nutzer](lms-nutzer-wxt/Handbuch-LMS-Nutzer.pdf). Sie liegen auch im jeweiligen Download-ZIP.
 
 ### Was du nach der Installation konkret siehst
 
@@ -97,9 +97,15 @@ werden".
 - **Moodle Cloze Autofill** — auf der Seite, auf der man eine
   Cloze-Frage bearbeitet: traegt neu gefundene, richtige Schreibvarianten
   einer Luecke automatisch ein, statt sie von Hand einzutippen.
-- **Moodle Notenstufen Autofill** — auf der Notenstufen-Seite eines Kurses:
-  fuellt die ganze Tabelle auf einen Klick, fuer einen Kurs oder fuer alle
-  gemeinsam.
+- **Moodle Kurs-Setup** — drei Module mit einheitlichem Aussehen (gruener Knopf
+  oben rechts, Panel mit gruenem Kopf): *Dateien* auf Kursseite und Abschnitt
+  ersetzt H5P-Pakete und Dateien in vorhandenen Aktivitaeten per Ordnerauswahl
+  (Zuordnung ueber die Nummer im Namen, Vorschau, Bestaetigung); *Bewertung* auf
+  der Seite „Setup fuer Bewertungen“ ist eine virtuelle Oberflaeche zum
+  Verschieben und Sortieren von Kategorien und Aktivitaeten, Setzen von
+  Ausnahme-Gewichten (mit berechneten Prozenten wie bei Moodle), Vorschlag nach
+  Nummer, Vorlage aus einem Master-Kurs und Eintragen mit Gegenprobe;
+  *Notenstufen* fuellt die Notenstufen-Tabelle eines Kurses auf einen Klick.
 - **Moodle Namen verbergen** — auf allen Moodle-Seiten: verwischt Namen,
   E-Mail-Adressen und Profilbilder per Klick (Knopf unten links oder Symbol in
   der Symbolleiste), damit man Moodle vorfuehren kann, ohne Schuelerdaten zu
@@ -177,8 +183,8 @@ https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-ai-aufgaben-g
 moodle-cloze-autofill
 https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-cloze-autofill.zip
 
-notenstufen-autofill
-https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/notenstufen-autofill.zip
+moodle-kurs-setup
+https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-kurs-setup.zip
 
 moodle-namen-verbergen
 https://github.com/arfhh/moodle-erweiterungen/raw/main/dist/moodle-namen-verbergen.zip
@@ -339,7 +345,7 @@ Schülerdaten verfallen 90 Tage nach dem letzten Speichern** von selbst und lass
 Einstellungen jeder Erweiterung sofort löschen (Freitext Grader, Reviewer, Aufgaben-Grader).
 Was im Speicher der
 Erweiterung liegt, löscht der Browser beim Entfernen der Erweiterung mit. Kleine
-Zwischenstände von Cloze Autofill, Notenstufen Autofill und LMS Nutzer liegen dagegen im
+Zwischenstände von Cloze Autofill und LMS Nutzer liegen dagegen im
 Speicher der Moodle-Seite und bleiben, bis du die Websitedaten von Moodle löschst.
 
 | Erweiterung | Gespeichert |
@@ -348,7 +354,7 @@ Speicher der Moodle-Seite und bleiben, bis du die Websitedaten von Moodle lösch
 | Reviewer | Einstellungen; Fehlersammlung (Schülerantworten ohne Namen); bei „KI direkt" Adresse und ggf. API-Schlüssel |
 | Aufgaben-Grader | Einstellungen, Maßstab; je Aufgabe der Abgabestand (Moodle-Nutzernummer, Dateinamen wie hochgeladen, Prüfsummen), um neue und geänderte Abgaben zu erkennen |
 | Cloze Autofill | Einstellungen; Protokoll des letzten Eintragens |
-| Notenstufen Autofill | Notenskalen je Kurs |
+| Kurs-Setup | Einstellungen der Module (Dateien: Filter und Namensmuster; Bewertung: Master-Kurs-ID; Notenstufen: Notenskalen je Kurs); keine Schülerdaten |
 | Namen verbergen | nichts außer dem Ein/Aus-Schalter |
 | LMS Nutzer | Namen und E-Mails der aktuellen Suche nur im Sitzungsspeicher dieses Tabs |
 

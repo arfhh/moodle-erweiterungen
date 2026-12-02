@@ -490,7 +490,7 @@ function baueUI() {
       <div class="not-head">
         <img class="not-head-icon" alt="" />
         <div class="not-titelblock">
-          <span><strong>Notenstufen Autofill</strong> <span class="not-version"></span></span>
+          <span><strong>Moodle Kurs-Setup</strong> <span class="not-version"></span></span>
           <span class="not-untertitel">Notenstufen des Kurses ausfüllen</span>
         </div>
         <span class="not-close" title="Schließen">✕</span>
@@ -522,8 +522,8 @@ function baueUI() {
 
     const toggle = document.createElement('button');
     toggle.id = 'not-toggle';
-    toggle.title = 'Notenstufen Autofill öffnen';
-    toggle.setAttribute('aria-label', 'Notenstufen Autofill öffnen');
+    toggle.title = 'Moodle Kurs-Setup – Notenstufen';
+    toggle.setAttribute('aria-label', 'Moodle Kurs-Setup – Notenstufen');
     let iconUrl = '';
     try { iconUrl = browser.runtime.getURL('icon/32.png'); } catch (e) { iconUrl = ''; }
     if (iconUrl) {

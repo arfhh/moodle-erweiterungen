@@ -1,7 +1,7 @@
 {
-  "name": "notenstufen-autofill",
+  "name": "moodle-kurs-setup",
   "private": true,
-  "version": "2.9.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "wxt -b chrom",
@@ -12,10 +12,10 @@
     "build-all": "npm run build:chrome && npm run build:firefox && npm run build:edge",
     "zip:chrome": "wxt zip -b chrom",
     "zip:firefox": "wxt zip -b firefox",
-    "lint": "web-ext lint --source-dir=Erweiterung/notenstufen-autofill-chrom && web-ext lint --source-dir=Erweiterung/notenstufen-autofill-firefox",
+    "lint": "web-ext lint --source-dir=Erweiterung/moodle-kurs-setup-chrom && web-ext lint --source-dir=Erweiterung/moodle-kurs-setup-firefox",
     "postinstall": "wxt prepare",
     "paket": "bash scripts/paketieren.sh",
-    "sign:firefox": "web-ext sign --source-dir=Erweiterung/notenstufen-autofill-firefox --artifacts-dir=web-ext-artifacts --channel=unlisted"
+    "sign:firefox": "web-ext sign --source-dir=Erweiterung/moodle-kurs-setup-firefox --artifacts-dir=web-ext-artifacts --channel=unlisted"
   },
   "devDependencies": {
     "wxt": "^0.21.4",
