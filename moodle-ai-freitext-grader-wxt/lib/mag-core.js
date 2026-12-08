@@ -34,6 +34,7 @@ import { verteileAbzug, aufgabenZeile, sprachZeile, gesamtZeile, fmt } from './g
 import { svgKnoten, farbe } from './gemeinsam/punkteverteilung.js';
 import { auswertungHtml, kennzahlen, verteilungsBild, fehlerArten } from './gemeinsam/auswertung-pdf.js';
 import { nummeriere, merkePruefsummen, abweichungen } from './gemeinsam/zuordnung.js';
+import { gegenprobeUrl } from './gemeinsam/gegenprobe.js';
 import { KI_HINWEIS_STANDARD, ohneQuellen, KLAUSUR_KOMPAKT } from './gemeinsam/feedback-optionen.js';
 import { starteCoach } from './coach-core.js';
 import { rundgangLaden, rundgangPosition, einzelseiteUrl, uebersichtUrl } from './gemeinsam/rundgang.js';
@@ -1386,14 +1387,14 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
      angekommen ist.
      ═══════════════════════════════════════════════════════════════════ */
 
-  async function holeBewertungsFormular(zweiterVersuch) {
-    const dok = await holeDok(location.href);
+  async function holeBewertungsFormular(zweiterVersuch, url = location.href) {
+    const dok = await holeDok(url);
     let form = dok.querySelector('form#manualgradingform')
             || [...dok.forms].find(f => f.querySelector('input[name$="-mark"]'));
     if (!form && !zweiterVersuch) {
       // Direkt nach einem Speichern liefert Moodle die Seite gelegentlich unvollstaendig.
       await new Promise(r => setTimeout(r, 900));
-      return holeBewertungsFormular(true);
+      return holeBewertungsFormular(true, url);
     }
     if (!form) throw new Error('Bewertungsformular nicht gefunden');
     return { dok, form };
@@ -1430,8 +1431,16 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
 
     await sendeFormular(form, felder, location.href);
 
-    // Gegenprobe an einer frisch geholten Seite
-    const { form: kform } = await holeBewertungsFormular(false);
+    // Gegenprobe an einer frisch geholten Seite — immer mit Filter „Alle“: Unter
+    // „Zu bewerten“ ist die Seite nach dem Speichern leer.
+    let kform;
+    try {
+      ({ form: kform } = await holeBewertungsFormular(false, gegenprobeUrl(location.href)));
+    } catch (err) {
+      log('⚠ Gespeichert, aber die Gegenprobe war nicht möglich (' + err.message
+        + '). Bitte in Moodle mit Filter „Alle“ nachsehen.');
+      return { ok: 0, fehler: fehlend, ungeprueft: gesetzt.length };
+    }
     let ok = 0, fehler = fehlend;
     gesetzt.forEach(e => {
       const f = kform.querySelector('input[name="' + CSS.escape(e.markfeld) + '"]');
@@ -2780,8 +2789,11 @@ Erst nach OK kommt die nächste Arbeit. Nach der letzten Arbeit${gesamtTeile > 1
           ? r.fehler + ' Abgabe(n) nicht auf der Seite — Protokoll lesen.'
           : 'Alles vorhanden. Jetzt eintragen.', r.fehler > 0);
       }
-      log('— ' + r.ok + ' eingetragen · ' + r.fehler + ' fehlgeschlagen —');
-      if (r.fehler) {
+      log('— ' + r.ok + ' eingetragen · ' + r.fehler + ' fehlgeschlagen'
+        + (r.ungeprueft ? ' · ' + r.ungeprueft + ' gespeichert, nicht gegengeprüft' : '') + ' —');
+      if (r.ungeprueft && !r.fehler) {
+        status('kstatus', 'Gespeichert, aber nicht gegengeprüft — bitte in Moodle nachsehen.', true);
+      } else if (r.fehler) {
         // Bei Fehlern bleibt das Panel offen: sonst verschwindet genau die Zeile,
         // die man lesen müsste.
         status('kstatus', r.fehler + ' fehlgeschlagen — Protokoll lesen.', true);
