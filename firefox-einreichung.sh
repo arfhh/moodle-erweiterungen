@@ -14,6 +14,8 @@ ZIEL="$PWD/_firefox-einreichung/$(date +%Y-%m-%d)"
 rm -rf "$ZIEL"; mkdir -p "$ZIEL"
 
 for d in *-wxt; do
+  # Erweiterungen ohne Firefox-Fassung (z. B. scorm-lernpaket-editor-wxt, nur Chrome/Edge) überspringen
+  grep -q '"build:firefox"' "$d/package.json" || { echo "– $d: nur Chrome/Edge, übersprungen"; continue; }
   V="$(node -p "require('./$d/package.json').version")"
   FF="$(ls -d "$d"/Erweiterung/*-firefox 2>/dev/null | head -1)"
   ROH="$FF/entpackte-dateien (nicht noetig)"

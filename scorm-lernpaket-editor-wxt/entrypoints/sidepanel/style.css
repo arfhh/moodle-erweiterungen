@@ -1,0 +1,33 @@
+body{font:14px/1.4 system-ui,-apple-system,sans-serif;margin:0;padding:10px 12px;color:#1d2e3b;background:#f6f8fa}
+header h1{font-size:17px;margin:0 0 2px}
+h2{font-size:14px;margin:14px 0 4px}
+.klein{font-size:12px;color:#5d7488}
+.box{background:#fff;border:1px solid #d0d9e0;border-radius:8px;padding:8px 10px;margin:10px 0}
+.warn{border-color:#F57C00;background:#fff7ec}
+.zeile{display:flex;gap:6px;margin:8px 0}
+button{font:600 13px system-ui;border:1px solid #9fb2c1;background:#fff;border-radius:7px;padding:7px 10px;cursor:pointer;flex:1}
+button:hover{background:#eef3f7}
+button.haupt{background:#1d2e3b;color:#fff;border-color:#1d2e3b}
+button.haupt:hover{background:#2d4558}
+button.an{background:#388E3C;border-color:#388E3C}
+button:disabled{opacity:.45;cursor:default}
+select{max-width:100%;font:13px system-ui}
+.zahl{background:#1976D2;color:#fff;border-radius:9px;padding:0 7px;font-size:12px}
+.liste{list-style:none;margin:0;padding:0;max-height:34vh;overflow:auto}
+.liste li{background:#fff;border:1px solid #d0d9e0;border-radius:6px;padding:5px 7px;margin:3px 0;font-size:12px;display:flex;gap:6px;align-items:start}
+.liste li span{flex:1}
+.liste li.leer{color:#8a96a3;border-style:dashed}
+.liste a{color:#9B1C1C;cursor:pointer;text-decoration:underline;white-space:nowrap}
+.log{font-size:12px;white-space:pre-wrap;max-height:40vh;overflow:auto}
+.log .f{color:#9B1C1C}.log .w{color:#B45309}.log .ok{color:#1B5E20}
+#test textarea,#test input{width:100%;box-sizing:border-box;font:12px system-ui;margin:2px 0}
+#test details{background:#fff;border:1px solid #d0d9e0;border-radius:6px;padding:4px 6px;margin:4px 0}
+#test .feld{font-size:11px;color:#5d7488;margin-top:4px}
+footer{margin-top:14px}
+
+dialog{border:1px solid #9fb2c1;border-radius:10px;padding:10px 12px;max-width:92vw;width:340px;color:#1d2e3b}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog .feld{display:block;font-size:12px;color:#5d7488;margin:6px 0}
+dialog .feld input{display:block;width:100%;box-sizing:border-box;font:13px system-ui;margin-top:2px}
+dialog .zeile button{font-size:12px}
+.fehler{color:#9B1C1C;font-size:12px;min-height:1em}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>Lernpaket-Editor</title>
+  <meta name="manifest.open_at_install" content="false" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header><h1>Lernpaket-Editor</h1><div id="paket" class="klein">–</div></header>
+  <section id="hinweis" class="box warn" hidden></section>
+  <section id="zugriff" class="box" hidden>
+    <p id="zugriffText"></p>
+    <button id="ordnerWaehlen" class="haupt">Themenordner freigeben</button>
+    <button id="zugriffErlauben" class="haupt" hidden>Zugriff erlauben</button>
+  </section>
+  <section id="arbeit" hidden>
+    <div class="zeile">
+      <button id="bearbeiten" class="haupt">✎ Bearbeiten einschalten</button>
+    </div>
+    <label class="klein">Folie: <select id="folien"></select></label>
+    <h2>Änderungen <span id="anzahl" class="zahl">0</span></h2>
+    <ul id="liste" class="liste"><li class="leer">Noch keine.</li></ul>
+    <details id="testBox" hidden><summary>Testfragen bearbeiten</summary><div id="test"></div></details>
+    <div class="zeile">
+      <button id="speichern" class="haupt">💾 Speichern</button>
+    </div>
+    <div class="zeile">
+      <button id="pruefen">✔ Prüfen</button>
+      <button id="zip">📦 ZIP bauen</button>
+    </div>
+  </section>
+  <dialog id="bildDlg">
+    <h2 id="bdTitelKopf">Bild</h2>
+    <p id="bdUeber" class="klein"></p>
+    <label class="feld">Bilddatei (svg, png, jpg, webp, gif)<input id="bdDatei" type="file" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,image/*" /></label>
+    <label class="feld">Titel<input id="bdTitel" type="text" /></label>
+    <label class="feld">Autor<input id="bdAutor" type="text" /></label>
+    <label class="feld">Lizenz<input id="bdLizenz" type="text" list="lizenzen" /></label>
+    <datalist id="lizenzen"><option value="CC0 1.0"><option value="CC BY 4.0"><option value="CC BY-SA 4.0"><option value="CC BY-NC-SA 4.0"></datalist>
+    <div class="zeile"><button id="bdKI" type="button">KI-Bild (CC0, A. Spielhoff und ChatGPT)</button><button id="bdSelbst" type="button">Selbst gezeichnet (CC0)</button></div>
+    <label class="feld">Quelle (URL, optional)<input id="bdQuelle" type="text" /></label>
+    <label class="feld">Alternativtext (Pflicht)<input id="bdAlt" type="text" /></label>
+    <p class="klein">Dateiname: <b id="bdName"></b></p>
+    <p id="bdFehler" class="fehler"></p>
+    <div class="zeile"><button id="bdAbbruch" type="button">Abbrechen</button><button id="bdOk" type="button" class="haupt">Übernehmen</button></div>
+  </dialog>
+  <section id="log" class="box log" hidden></section>
+  <footer class="klein">Sicherung: Material/…/_sicherung (letzte 5) · Korrekturliste: Material/…/anpassungen.json</footer>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
